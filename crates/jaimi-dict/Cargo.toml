@@ -1,0 +1,12 @@
+[package]
+name = "jaimi-dict"
+description = "Jaimi's offline dictionary: a small compressed pack (Thai to English and English to Thai) read a block at a time"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+miniz_oxide = "0.8"

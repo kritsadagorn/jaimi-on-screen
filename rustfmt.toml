@@ -1,0 +1,3 @@
+# Jaimi's code style: `cargo fmt` before sending a change (CI checks it).
+max_width = 120
+use_small_heuristics = "Max"

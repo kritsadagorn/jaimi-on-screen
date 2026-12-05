@@ -1,0 +1,7 @@
+# Text files use LF everywhere (Windows checkouts too), so diffs stay clean whoever edits them.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.jdict binary

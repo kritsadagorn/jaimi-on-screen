@@ -1,0 +1,473 @@
+// Shared look: frosted glass over the desktop, pixel icons, and the small controls built from them.
+// Colors follow the Windows light/dark setting; the accent follows Jaimi's color theme.
+//
+// Motion: short and soft. Things that appear rise a few pixels and fade in (Reveal); pages slide sideways (Page);
+// a chosen option's highlight slides to it (Segmented, IconTabs); buttons dip a pixel under the press.
+
+// Anuphan (Cadson Demak, SIL Open Font License): one variable font for Thai and Latin, every weight, built in so
+// Jaimi looks the same on every machine.
+import "../../../assets/fonts/Anuphan/Anuphan[wght].ttf";
+
+export global Zen {
+    in-out property <string> font: "Anuphan";
+    in-out property <bool> dark: true;
+    // the window has a blurred backdrop behind its glass: glass can be more see-through
+    in-out property <bool> blur: false;
+    in-out property <color> accent: #f5bec8;
+    in-out property <color> accent-deep: #c86f84;
+
+    out property <color> glass: root.dark ? (root.blur ? #16151cb8 : #16151ced) : (root.blur ? #fbfaf8b4 : #fbfaf8f0);
+    out property <color> glass-strong: root.dark ? #1b1a22e6 : #fffdfbec;
+    out property <color> raised: root.dark ? #ffffff12 : #0000000b;
+    out property <color> raised-hover: root.dark ? #ffffff22 : #00000016;
+    out property <color> line: root.dark ? #ffffff1c : #00000014;
+    out property <color> sheen: root.dark ? #ffffff12 : #ffffff80;
+    out property <color> text: root.dark ? #f4f0ea : #24222a;
+    out property <color> muted: root.dark ? #a8a2b0 : #6c6773;
+    out property <color> faint: root.dark ? #6f6a78 : #a09ba6;
+    out property <color> on-accent: #2a1a20;
+    // the accent as text on the glass (readable in both modes)
+    out property <color> accent-text: root.dark ? root.accent : root.accent-deep;
+    out property <color> shadow: root.dark ? #00000070 : #2b2a2738;
+    out property <length> radius: 16px;
+
+    // one set of timings for the whole app
+    out property <duration> quick: 140ms;
+    out property <duration> calm: 240ms;
+}
+
+// Pixel icons: 12x12 white masks made in Rust (src/icons.rs), tinted here. Drawn at 1x (12 px) or 2x (24 px).
+export global Px {
+    in property <image> ask;
+    in property <image> dict;
+    in property <image> speak;
+    in property <image> time;
+    in property <image> note;
+    in property <image> close;
+    in property <image> send;
+    in property <image> heart;
+    in property <image> gear;
+    in property <image> bell;
+    in property <image> copy;
+    in property <image> grid;
+    in property <image> calc;
+    in property <image> code;
+    in property <image> drop;
+    in property <image> cash;
+    in property <image> text;
+    in property <image> leaf;
+    in property <image> swap;
+    in property <image> spark;
+}
+
+export component PixelIcon inherits Image {
+    in property <string> name;
+    in property <color> tint: Zen.text;
+    width: 12px;
+    height: 12px;
+    image-rendering: pixelated;
+    colorize: root.tint;
+    source: root.name == "ask" ? Px.ask
+        : root.name == "dict" ? Px.dict
+        : root.name == "speak" ? Px.speak
+        : root.name == "time" ? Px.time
+        : root.name == "note" ? Px.note
+        : root.name == "close" ? Px.close
+        : root.name == "send" ? Px.send
+        : root.name == "heart" ? Px.heart
+        : root.name == "gear" ? Px.gear
+        : root.name == "bell" ? Px.bell
+        : root.name == "copy" ? Px.copy
+        : root.name == "grid" ? Px.grid
+        : root.name == "calc" ? Px.calc
+        : root.name == "code" ? Px.code
+        : root.name == "drop" ? Px.drop
+        : root.name == "cash" ? Px.cash
+        : root.name == "text" ? Px.text
+        : root.name == "leaf" ? Px.leaf
+        : root.name == "swap" ? Px.swap
+        : Px.spark;
+}
+
+// A sheet of frosted glass. Windows leave a margin around it for the shadow. `backdrop` is a blurred copy of what's
+// behind it (made by the app, already cut to this shape); without one the glass is more opaque instead.
+export component Glass inherits Rectangle {
+    in property <image> backdrop;
+    property <bool> frosted: root.backdrop.width > 0;
+    // the tint (and what casts the shadow); with a backdrop the same tint goes again above it
+    background: Zen.glass;
+    border-radius: Zen.radius;
+    drop-shadow-blur: 16px;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: Zen.shadow;
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.backdrop;
+        image-fit: fill;
+    }
+    Rectangle {
+        background: root.frosted ? Zen.glass : transparent;
+        border-radius: Zen.radius;
+        border-width: 1px;
+        border-color: Zen.line;
+    }
+    // light catching the top edge
+    Rectangle {
+        y: 1px;
+        x: 1px;
+        width: parent.width - 2px;
+        height: min(parent.height - 2px, 64px);
+        border-top-left-radius: Zen.radius - 1px;
+        border-top-right-radius: Zen.radius - 1px;
+        background: @linear-gradient(180deg, Zen.sheen 0%, Zen.sheen.transparentize(100%) 100%);
+    }
+}
+
+// Rises a few pixels and fades in when it's created (a new chat line, a row). `delay` staggers a group.
+// The rise uses padding that always adds up to `rise`, so the layout never jumps.
+export component Reveal inherits Rectangle {
+    in property <duration> delay: 0ms;
+    in property <length> rise: 6px;
+    property <float> t: 0;
+    animate t { duration: 280ms; delay: root.delay; easing: ease-out; }
+    init => {
+        self.t = 1;
+    }
+    opacity: root.t;
+    VerticalLayout {
+        padding-top: (1 - root.t) * root.rise;
+        padding-bottom: root.t * root.rise;
+        @children
+    }
+}
+
+// One page of a set that shares the same place: the current one is shown; switching slides the new one in from
+// the side it lies on (later pages from the right) while the old one fades out.
+export component Page inherits Rectangle {
+    in property <int> index;
+    in property <int> current;
+    property <float> t: root.index == root.current ? 1 : 0;
+    animate t { duration: Zen.calm; easing: ease-out; }
+    property <length> shift: root.index > root.current ? 18px : -18px;
+    x: (1 - root.t) * root.shift;
+    opacity: root.t;
+    visible: root.t > 0.01;
+    @children
+}
+
+// Small button: optional pixel icon and a label. `strong` fills it with the accent.
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> strong;
+    callback clicked();
+    height: 26px;
+    width: row.preferred-width;
+    border-radius: 9px;
+    background: root.strong ? (ta.pressed ? Zen.accent.darker(10%) : (ta.has-hover ? Zen.accent.brighter(6%) : Zen.accent))
+        : (ta.pressed ? Zen.raised-hover.darker(10%) : (ta.has-hover ? Zen.raised-hover : Zen.raised));
+    animate background { duration: Zen.quick; easing: ease-out; }
+    row := HorizontalLayout {
+        padding-left: root.text == "" ? 7px : 9px;
+        padding-right: root.text == "" ? 7px : 11px;
+        // the label dips a pixel under the press
+        padding-top: ta.pressed ? 1px : 0px;
+        padding-bottom: ta.pressed ? 0px : 1px;
+        spacing: 5px;
+        alignment: center;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            PixelIcon {
+                name: root.icon;
+                tint: root.strong ? Zen.on-accent : Zen.text;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.strong ? Zen.on-accent : Zen.text;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A round icon-only button (close, send).
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <bool> strong;
+    in property <length> size: 30px;
+    callback clicked();
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.strong ? (ta.pressed ? Zen.accent.darker(10%) : ta.has-hover ? Zen.accent.brighter(6%) : Zen.accent)
+        : (ta.pressed ? Zen.raised-hover.darker(10%) : ta.has-hover ? Zen.raised-hover : transparent);
+    animate background { duration: Zen.quick; easing: ease-out; }
+    PixelIcon {
+        name: root.icon;
+        tint: root.strong ? Zen.on-accent : (ta.has-hover ? Zen.text : Zen.muted);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2 + (ta.pressed ? 1px : 0px);
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A row of pixel-icon tabs; a soft highlight slides to the chosen one.
+export component IconTabs inherits Rectangle {
+    in property <[string]> icons;
+    in-out property <int> current;
+    callback picked(int);
+    property <length> cell: 30px;
+    property <length> gap: (root.width - root.icons.length * root.cell) / max(1, root.icons.length - 1);
+    height: root.cell;
+    // the highlight
+    Rectangle {
+        x: root.current * (root.cell + root.gap);
+        animate x { duration: Zen.calm; easing: ease-out-back; }
+        width: root.cell;
+        height: root.cell;
+        border-radius: 10px;
+        background: Zen.accent;
+    }
+    for name[i] in root.icons: Rectangle {
+        x: i * (root.cell + root.gap);
+        width: root.cell;
+        height: root.cell;
+        border-radius: 10px;
+        background: i != root.current && ta.has-hover ? Zen.raised-hover : transparent;
+        animate background { duration: Zen.quick; }
+        PixelIcon {
+            name: name;
+            tint: i == root.current ? Zen.on-accent : (ta.has-hover ? Zen.text : Zen.muted);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 + (ta.pressed ? 1px : 0px);
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.current = i;
+                root.picked(i);
+            }
+        }
+    }
+}
+
+// A whole-width line to click: an example command, a suggestion.
+export component Row inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    callback clicked();
+    min-height: 30px;
+    border-radius: 9px;
+    background: ta.pressed ? Zen.raised-hover.darker(10%) : ta.has-hover ? Zen.raised-hover : Zen.raised;
+    animate background { duration: Zen.quick; }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: ta.pressed ? 6px : 5px;
+        padding-bottom: ta.pressed ? 4px : 5px;
+        spacing: 8px;
+        Text {
+            text: root.text;
+            color: Zen.text;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            color: Zen.faint;
+            font-size: 10px;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// On/off switch with a square (pixel) knob.
+export component Toggle inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    in-out property <bool> on;
+    callback toggled(bool);
+    min-height: 30px;
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 1px;
+            Text {
+                text: root.text;
+                color: Zen.text;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+            if root.hint != "": Text {
+                text: root.hint;
+                color: Zen.muted;
+                font-size: 10px;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 30px;
+                height: 18px;
+                border-radius: 5px;
+                background: root.on ? Zen.accent : Zen.raised-hover;
+                animate background { duration: 150ms; easing: ease-out; }
+                Rectangle {
+                    width: ta.pressed ? 12px : 10px;
+                    animate width { duration: Zen.quick; }
+                    height: 10px;
+                    y: 4px;
+                    x: root.on ? 30px - 4px - self.width : 4px;
+                    border-radius: 2px;
+                    background: root.on ? Zen.on-accent : Zen.muted;
+                    animate x { duration: 180ms; easing: ease-out-back; }
+                }
+            }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.on = !root.on;
+            root.toggled(root.on);
+        }
+    }
+}
+
+// Text field on glass.
+export component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> password;
+    in property <length> radius: 11px;
+    callback accepted(string);
+    public function focus-input() {
+        input.focus();
+    }
+    // focus with the cursor after the text (after the app or a shortcut filled it in)
+    public function focus-end() {
+        input.focus();
+        input.set-selection-offsets(100000, 100000);
+    }
+    height: 34px;
+    border-radius: root.radius;
+    background: input.has-focus ? Zen.raised-hover : Zen.raised;
+    animate background { duration: Zen.quick; }
+    border-width: 1px;
+    border-color: input.has-focus ? Zen.accent : Zen.line;
+    animate border-color { duration: Zen.quick; }
+    Text {
+        x: root.radius > 12px ? 14px : 12px;
+        width: parent.width - 2 * self.x;
+        height: parent.height;
+        text: root.placeholder;
+        visible: input.text == "";
+        color: Zen.faint;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    input := TextInput {
+        x: root.radius > 12px ? 14px : 12px;
+        width: parent.width - 2 * self.x;
+        height: parent.height;
+        text <=> root.text;
+        color: Zen.text;
+        font-size: 13px;
+        vertical-alignment: center;
+        single-line: true;
+        input-type: root.password ? InputType.password : InputType.text;
+        selection-background-color: Zen.accent.transparentize(40%);
+        accepted => { root.accepted(self.text); }
+    }
+}
+
+// One-of-a-few choice as a segmented control (instead of a drop-down). The highlight slides to the choice.
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> current;
+    callback picked(int);
+    property <length> pad: 3px;
+    property <length> cell: (root.width - 2 * root.pad) / max(1, root.options.length);
+    height: 30px;
+    border-radius: 10px;
+    background: Zen.raised;
+    Rectangle {
+        x: root.pad + root.current * root.cell;
+        animate x { duration: Zen.calm; easing: ease-out; }
+        y: root.pad;
+        width: root.cell;
+        height: root.height - 2 * root.pad;
+        border-radius: 7px;
+        background: Zen.accent;
+    }
+    for o[i] in root.options: Rectangle {
+        x: root.pad + i * root.cell;
+        y: root.pad;
+        width: root.cell;
+        height: root.height - 2 * root.pad;
+        border-radius: 7px;
+        background: i != root.current && ta.has-hover ? Zen.raised-hover : transparent;
+        animate background { duration: Zen.quick; }
+        Text {
+            text: o;
+            font-size: 12px;
+            color: i == root.current ? Zen.on-accent : Zen.muted;
+            font-weight: i == root.current ? 600 : 400;
+            overflow: elide;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.current = i;
+                root.picked(i);
+            }
+        }
+    }
+}
+
+export component Caption inherits Text {
+    color: Zen.muted;
+    font-size: 11px;
+    wrap: word-wrap;
+}
+
+export component Heading inherits Text {
+    color: Zen.muted;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+}
+
+// Three square dots hopping in turn: Jaimi is thinking.
+export component PixelDots inherits Rectangle {
+    width: 34px;
+    height: 14px;
+    for i in 3: Rectangle {
+        x: i * 12px;
+        y: 6px - max(0, Math.sin((animation-tick() / 1ms) * 0.36deg - i * 55deg)) * 6px;
+        width: 6px;
+        height: 6px;
+        background: Zen.accent;
+    }
+}

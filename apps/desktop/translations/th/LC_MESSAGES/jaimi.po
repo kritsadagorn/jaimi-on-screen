@@ -1,0 +1,724 @@
+# Jaimi translations. Source texts are English; keep {} and {0} placeholders as they are.
+msgid ""
+msgstr ""
+"Project-Id-Version: Jaimi\n"
+"Language: th\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/app/panel.rs
+msgid " (taken by another app)"
+msgstr " (ใช้ไม่ได้ มีแอปอื่นจองไว้)"
+
+#: src/app/words.rs
+msgid "\"{}\" isn't in the dictionary. With an AI set up, Jaimi can look further."
+msgstr "ไม่เจอ \"{}\" ในพจนานุกรม ถ้าตั้ง AI ไว้ เจมี่จะช่วยหาต่อให้"
+
+#: ui/panel.slint
+msgid "1 rai to sq wa"
+msgstr "1 ไร่ เป็น ตารางวา"
+
+#: ui/panel.slint
+msgid "100 f to c"
+msgstr "100 องศาฟาเรนไฮต์ เป็น เซลเซียส"
+
+#: ui/panel.slint
+msgid "1234 in words"
+msgstr "1234 อ่านว่า"
+
+#: ui/panel.slint
+msgid "15% of 80"
+msgstr "15% ของ 80"
+
+#: ui/panel.slint
+msgid "20% off 1,590"
+msgstr "1,590 ลด 20%"
+
+#: ui/panel.slint
+msgid "2026 to buddhist"
+msgstr "ค.ศ. 2026 เป็น พ.ศ."
+
+#: ui/panel.slint
+msgid "3 cups to ml"
+msgstr "3 ถ้วย เป็น มล."
+
+#: ui/panel.slint
+msgid "5 ft to cm"
+msgstr "5 ฟุต เป็น เซนติเมตร"
+
+#: ui/panel.slint
+msgid "A short chime when Jaimi opens"
+msgstr "เสียงสั้น ๆ ตอนเจมี่เปิดขึ้นมา"
+
+#: ui/panel.slint
+msgid "AI (with your own key)"
+msgstr "AI (ใช้ key ของคุณเอง)"
+
+#: ui/panel.slint
+msgid "API key"
+msgstr "API key"
+
+#: src/app/speech.rs
+msgid "Add one in Windows Settings / Time and language / Speech / Add voices."
+msgstr "เพิ่มได้ที่ การตั้งค่า Windows / เวลาและภาษา / เสียงพูด / เพิ่มเสียง"
+
+#: ui/panel.slint
+msgid "Ask"
+msgstr "ถาม"
+
+#: src/app/bubble.rs
+msgid "Ask AI"
+msgstr "ถาม AI"
+
+#: src/snap.rs src/app/dial.rs src/app/events.rs src/app/panel.rs
+msgid "Ask Jaimi"
+msgstr "ถามเจมี่"
+
+#: ui/panel.slint
+msgid "Ask Jaimi anything"
+msgstr "ถามเจมี่ได้ทุกเรื่อง"
+
+#: ui/panel.slint
+msgid "Code"
+msgstr "โค้ด"
+
+#: src/app/events.rs
+msgid "Come out of the edge"
+msgstr "ออกมาจากขอบจอ"
+
+#: ui/panel.slint
+msgid "Coming up"
+msgstr "ที่จะถึง"
+
+#: src/app/panel.rs
+msgid "Couldn't keep the key on this computer. Use the ANTHROPIC_API_KEY or OPENAI_API_KEY environment variable instead."
+msgstr "เก็บ key ในเครื่องนี้ไม่ได้ ใช้ตัวแปร ANTHROPIC_API_KEY หรือ OPENAI_API_KEY แทน"
+
+#: src/app/ai.rs
+msgid "Couldn't reach the internet ({})"
+msgstr "ต่ออินเทอร์เน็ตไม่ได้ ({})"
+
+#: src/app/ai.rs
+msgid "Couldn't read the answer ({})"
+msgstr "อ่านคำตอบไม่ได้ ({})"
+
+#: ui/panel.slint
+msgid "Define"
+msgstr "แปล"
+
+#: ui/panel.slint
+msgid "Design"
+msgstr "ออกแบบ"
+
+#: src/snap.rs
+msgid "Dictionary: {} (VOLUBILIS Thai-English, CC BY-SA 4.0)"
+msgstr "พจนานุกรม: {} (VOLUBILIS ไทย-อังกฤษ, CC BY-SA 4.0)"
+
+#: src/app/events.rs
+msgid "Do not disturb"
+msgstr "ไม่รบกวน"
+
+#: src/snap.rs src/app/alarms.rs
+msgid "Don't forget"
+msgstr "อย่าลืมนะ"
+
+#: ui/panel.slint
+msgid "Every day"
+msgstr "ทุกวัน"
+
+#: src/app/dial.rs src/app/events.rs ui/panel.slint
+msgid "Everyday tools"
+msgstr "เครื่องมือประจำวัน"
+
+#: src/app/dial.rs src/app/events.rs
+msgid "Fix keyboard language"
+msgstr "แก้ภาษาคีย์บอร์ด"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Fix text typed with the wrong keyboard language"
+msgstr "แก้ข้อความที่พิมพ์ผิดภาษา"
+
+#: ui/panel.slint
+msgid "For peeking out, popping out, the dial and the glow. Higher is smoother and uses a little more CPU, only while moving."
+msgstr "ใช้ตอนโผล่ เด้งออก กาง Dial และแสง ยิ่งสูงยิ่งลื่น ใช้ CPU เพิ่มนิดหน่อยเฉพาะตอนขยับ"
+
+#: ui/panel.slint
+msgid "Forget everything"
+msgstr "ลืมทั้งหมด"
+
+#: src/app/chat.rs
+msgid "Forgot {}."
+msgstr "ลืม {} แล้ว"
+
+#: ui/panel.slint
+msgid "General"
+msgstr "ทั่วไป"
+
+#: src/app/bubble.rs
+msgid "Got it"
+msgstr "รับทราบ"
+
+#: src/app/chat.rs
+msgid "Got it: {}"
+msgstr "จำแล้ว: {}"
+
+#: ui/panel.slint
+msgid "Health and home"
+msgstr "สุขภาพและบ้าน"
+
+#: src/snap.rs src/app/intro.rs
+msgid "Hi, I'm Jaimi"
+msgstr "สวัสดี เจมี่เอง"
+
+#: src/app/events.rs
+msgid "Hide Jaimi (the tray icon brings it back)"
+msgstr "ซ่อนเจมี่ (เรียกคืนที่ไอคอนถาด)"
+
+#: ui/panel.slint
+msgid "How can I help?"
+msgstr "มีอะไรให้ช่วยไหม"
+
+#: src/app/ai.rs
+msgid "I can't help with that one."
+msgstr "เรื่องนี้ช่วยไม่ได้นะ"
+
+#: src/app/chat.rs
+msgid "I couldn't open the memory folder."
+msgstr "เปิดโฟลเดอร์ความจำไม่ได้"
+
+#: src/app/chat.rs
+msgid "I'd rather not remember that: it has a phone number, an email or a link in it."
+msgstr "ขอไม่จำอันนี้นะ มีเบอร์โทร อีเมล หรือลิงก์อยู่"
+
+#: src/app/chat.rs
+msgid "I'll remind you \"{}\" at {}."
+msgstr "จะเตือน \"{}\" ตอน {}"
+
+#: src/app/chat.rs
+msgid "I'll remind you \"{}\" tomorrow at {}."
+msgstr "จะเตือน \"{}\" พรุ่งนี้ตอน {}"
+
+#: src/snap.rs src/app/intro.rs
+msgid "I'll wait at the edge of your screen. Point at me for shortcuts, click me to ask. Open me when Windows starts?"
+msgstr "เจมี่จะรออยู่ที่ขอบจอ ชี้เมาส์มาที่เจมี่เพื่อดูทางลัด คลิกเพื่อถาม ให้เปิดพร้อม Windows เลยไหม"
+
+#: src/main.rs
+msgid "Jaimi couldn't start: {}"
+msgstr "เปิดเจมี่ไม่ได้: {}"
+
+#: ui/panel.slint
+msgid "Jaimi keeps running in the background, in the tray by the clock, and uses almost nothing while idle."
+msgstr "เจมี่ทำงานเบื้องหลังอยู่ในถาดข้างนาฬิกา ตอนว่างแทบไม่กินเครื่อง"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Jaimi {}, open source"
+msgstr "เจมี่ {} โอเพนซอร์ส"
+
+#: src/app/events.rs ui/panel.slint
+msgid "Jaimi's color"
+msgstr "สีของเจมี่"
+
+#: ui/panel.slint
+msgid "Kept as a few short keywords, on this computer only."
+msgstr "เก็บเป็นคีย์เวิร์ดสั้น ๆ ไม่กี่คำ ในเครื่องนี้เท่านั้น"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Key saved in Windows Credential Manager, never in a file."
+msgstr "มี key แล้ว เก็บใน Windows Credential Manager ไม่ได้เขียนลงไฟล์"
+
+#: src/app/panel.rs
+msgid ""
+"Key saved in Windows Credential Manager, never in a file.\n"
+"To spend less, set the model to claude-haiku-5-5 (much cheaper)."
+msgstr ""
+"มี key แล้ว เก็บใน Windows Credential Manager ไม่ได้เขียนลงไฟล์\n"
+"อยากประหยัด ใส่โมเดล claude-haiku-5-5 (ถูกกว่ามาก)"
+
+#: ui/panel.slint
+msgid "Learn from how I use Jaimi"
+msgstr "เรียนรู้จากการใช้งานของฉัน"
+
+#: src/app/mod.rs
+msgid "Lemon"
+msgstr "เลมอน"
+
+#: ui/panel.slint
+msgid "Likes and dislikes"
+msgstr "ชอบและไม่ชอบ"
+
+#: src/app/mod.rs
+msgid "Lilac"
+msgstr "ม่วงไลแลค"
+
+#: src/app/bubble.rs
+msgid "Listen"
+msgstr "ฟัง"
+
+#: src/snap.rs src/app/dial.rs src/app/events.rs src/app/panel.rs
+msgid "Look up the selected word"
+msgstr "ค้นคำที่เลือก"
+
+#: src/app/events.rs ui/panel.slint
+msgid "Memory"
+msgstr "ความจำ"
+
+#: src/app/chat.rs
+msgid "Memory is full (32 things). Delete some old ones on the Memory page first."
+msgstr "ความจำเต็มแล้ว (32 เรื่อง) ลบเรื่องเก่าในหน้า ความจำ ก่อนนะ"
+
+#: src/app/mod.rs
+msgid "Mint"
+msgstr "มินต์"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Model (empty = claude-opus-5-5)"
+msgstr "โมเดล (ว่างไว้ = claude-opus-5-5)"
+
+#: src/app/panel.rs
+msgid "Model, like gpt-4o-mini or llama3.2"
+msgstr "โมเดล เช่น gpt-4o-mini หรือ llama3.2"
+
+#: src/app/ai.rs
+msgid "No API key yet."
+msgstr "ยังไม่ได้ใส่ API key"
+
+#: src/app/speech.rs
+msgid "No Thai voice yet"
+msgstr "ยังไม่มีเสียงอ่านภาษาไทย"
+
+#: src/app/words.rs
+msgid "No dictionary pack yet. Put a .jdict file next to jaimi.exe and try again."
+msgstr "ยังไม่มีแพ็กพจนานุกรม วางไฟล์ .jdict ไว้ข้าง jaimi.exe แล้วลองใหม่"
+
+#: src/app/panel.rs
+msgid "No dictionary pack yet. Put a .jdict file next to jaimi.exe."
+msgstr "ยังไม่มีแพ็กพจนานุกรม วางไฟล์ .jdict ไว้ข้าง jaimi.exe"
+
+#: src/app/words.rs
+msgid "No dictionary yet"
+msgstr "ยังไม่มีพจนานุกรม"
+
+#: src/app/panel.rs
+msgid "No key yet (a model on this computer, like Ollama, needs none)."
+msgstr "ยังไม่มี key (โมเดลในเครื่องอย่าง Ollama ไม่ต้องใช้ key)"
+
+#: src/app/panel.rs
+msgid "No key yet."
+msgstr "ยังไม่มี key"
+
+#: src/app/speech.rs
+msgid "No voice yet"
+msgstr "ยังไม่มีเสียงอ่าน"
+
+#: src/app/panel.rs
+msgid "Nobody. Everything runs on this computer."
+msgstr "ไม่คุยกับใคร ทุกอย่างทำงานในเครื่องนี้"
+
+#: src/app/words.rs
+msgid "Not in the dictionary"
+msgstr "ไม่เจอในพจนานุกรม"
+
+#: src/app/bubble.rs
+msgid "Not now"
+msgstr "ไว้ก่อน"
+
+#: ui/panel.slint
+msgid "Note"
+msgstr "จด"
+
+#: src/app/chat.rs
+msgid "Noted. It's on the Reminders and notes page."
+msgstr "จดแล้ว ดูได้ในหน้า เตือนและโน้ต"
+
+#: ui/panel.slint
+msgid "Notes"
+msgstr "โน้ต"
+
+#: src/app/chat.rs
+msgid "Nothing about {} in memory."
+msgstr "ไม่มีเรื่อง {} ในความจำ"
+
+#: ui/panel.slint
+msgid "Nothing yet"
+msgstr "ยังไม่มี"
+
+#: ui/panel.slint
+msgid "Nothing yet. Try: note: buy eggs"
+msgstr "ยังไม่มี ลองพิมพ์: จดว่า ซื้อไข่"
+
+#: ui/panel.slint
+msgid "Nothing yet. Try: remind me to stretch at 4pm"
+msgstr "ยังไม่มี ลองพิมพ์: เตือนยืดเส้นตอนบ่ายสี่"
+
+#: ui/panel.slint
+msgid "Off"
+msgstr "ปิด"
+
+#: ui/panel.slint
+msgid "Office"
+msgstr "ออฟฟิศ"
+
+#: src/app/ai.rs
+msgid "One moment, still answering the last one."
+msgstr "รอคำตอบก่อนหน้าแป๊บนึงนะ"
+
+#: ui/panel.slint
+msgid "Only fav.txt and note.txt"
+msgstr "เฉพาะ fav.txt และ note.txt"
+
+#: ui/panel.slint
+msgid "Open folder"
+msgstr "เปิดโฟลเดอร์"
+
+#: src/app/bubble.rs
+msgid "Open in panel"
+msgstr "เปิดในแผง"
+
+#: ui/panel.slint
+msgid "Open when Windows starts"
+msgstr "เปิดพร้อม Windows"
+
+#: ui/panel.slint
+msgid "OpenAI and others"
+msgstr "OpenAI และอื่น ๆ"
+
+#: src/app/mod.rs
+msgid "Other"
+msgstr "อื่น ๆ"
+
+#: ui/panel.slint
+msgid "Pick one, change the numbers, press Enter. Works offline, without AI."
+msgstr "เลือกตัวอย่าง แก้ตัวเลข แล้วกด Enter ใช้ได้แม้ไม่มีเน็ต ไม่ต้องใช้ AI"
+
+#: src/app/mod.rs
+msgid "Pink"
+msgstr "ชมพู"
+
+#: ui/panel.slint
+msgid "Press again to confirm"
+msgstr "กดอีกครั้งเพื่อยืนยัน"
+
+#: src/app/words.rs
+msgid "Put a .jdict file next to jaimi.exe and try again."
+msgstr "วางไฟล์ .jdict ไว้ข้าง jaimi.exe แล้วลองใหม่"
+
+#: src/app/events.rs
+msgid "Quit Jaimi"
+msgstr "ปิดเจมี่"
+
+#: ui/panel.slint
+msgid "Read answers aloud"
+msgstr "อ่านคำตอบออกเสียง"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Read the selected text aloud (again to stop)"
+msgstr "อ่านข้อความที่เลือก (กดอีกครั้งเพื่อหยุด)"
+
+#: src/app/dial.rs src/app/events.rs
+msgid "Read the selection aloud"
+msgstr "อ่านข้อความที่เลือก"
+
+#: ui/panel.slint
+msgid "Remind"
+msgstr "เตือน"
+
+#: src/app/events.rs ui/panel.slint
+msgid "Reminders and notes"
+msgstr "เตือนและโน้ต"
+
+#: ui/panel.slint
+msgid "Save"
+msgstr "บันทึก"
+
+#: src/app/words.rs
+msgid "Select a word first, then press {}"
+msgstr "เลือกคำที่อยากรู้ก่อน แล้วกด {}"
+
+#: src/app/speech.rs
+msgid "Select some text first, then press {}"
+msgstr "เลือกข้อความก่อน แล้วกด {}"
+
+#: src/app/words.rs
+msgid "Select the text first, then press {}"
+msgstr "เลือกข้อความที่พิมพ์ผิดภาษาก่อน แล้วกด {}"
+
+#: ui/panel.slint
+msgid "Selling"
+msgstr "ค้าขาย"
+
+#: ui/panel.slint
+msgid "Send memory with AI questions"
+msgstr "ส่งความจำไปกับคำถาม AI"
+
+#: src/app/ai.rs src/app/events.rs ui/panel.slint
+msgid "Settings"
+msgstr "ตั้งค่า"
+
+#: ui/panel.slint
+msgid "Shortcuts"
+msgstr "ปุ่มลัด"
+
+#: src/app/events.rs
+msgid "Show Jaimi"
+msgstr "แสดงเจมี่"
+
+#: src/app/mod.rs
+msgid "Sky"
+msgstr "ฟ้า"
+
+#: ui/panel.slint
+msgid "Smoothness (frames per second)"
+msgstr "ความลื่นตอนขยับ (FPS)"
+
+#: src/app/bubble.rs
+msgid "Snooze 5 min"
+msgstr "เลื่อน 5 นาที"
+
+#: ui/panel.slint
+msgid "Startup sound"
+msgstr "เสียงตอนเปิด"
+
+#: src/app/mod.rs
+msgid "Stone"
+msgstr "หิน"
+
+#: ui/panel.slint
+msgid "Study"
+msgstr "เรียน"
+
+#: src/app/dial.rs
+msgid "Take a note"
+msgstr "จดโน้ต"
+
+#: src/app/words.rs
+msgid "That looks right already."
+msgstr "ข้อความนี้ถูกอยู่แล้ว"
+
+#: src/app/alarms.rs
+msgid "That's a lot already (50). Cancel some on the Reminders and notes page first."
+msgstr "ตั้งไว้เยอะแล้ว (50 รายการ) ยกเลิกบางอันในหน้า เตือนและโน้ต ก่อนนะ"
+
+#: src/app/ai.rs
+msgid "The AI service answered {}: {}"
+msgstr "ผู้ให้บริการ AI ตอบกลับ {}: {}"
+
+#: src/app/ai.rs
+msgid "The API key wasn't accepted. Check it in Settings."
+msgstr "API key ใช้ไม่ได้ ลองตรวจในหน้า ตั้งค่า"
+
+#: ui/panel.slint
+msgid "Things you asked me to remember"
+msgstr "เรื่องที่สั่งให้จำ"
+
+#: src/app/ai.rs
+msgid "This one needs AI. Add your own API key in Settings. Without one, the dictionary, timers, reminders, notes and everyday tools still work."
+msgstr "คำถามนี้ต้องใช้ AI ใส่ API key ของคุณเองได้ที่หน้า ตั้งค่า ถ้าไม่ใส่ก็ยังใช้พจนานุกรม จับเวลา เตือน โน้ต และเครื่องมือประจำวันได้"
+
+#: src/app/alarms.rs src/app/chat.rs
+msgid "Time's up"
+msgstr "หมดเวลาแล้ว"
+
+#: ui/panel.slint
+msgid "Timer"
+msgstr "จับเวลา"
+
+#: src/app/chat.rs
+msgid "Timer set for {}. It ends at {}."
+msgstr "จับเวลา {} ครบตอน {}"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Timer, {}"
+msgstr "จับเวลา {}"
+
+#: src/app/dial.rs
+msgid "Timers and reminders"
+msgstr "จับเวลาและเตือน"
+
+#: src/app/ai.rs
+msgid "Too many requests, or out of credit. Try again in a little while."
+msgstr "เรียกถี่เกินไปหรือเครดิตหมด ลองใหม่อีกสักครู่"
+
+#: ui/panel.slint
+msgid "Tools"
+msgstr "เครื่องมือ"
+
+#: src/app/events.rs
+msgid "Tuck into the screen edge"
+msgstr "ซ่อนชิดขอบจอ"
+
+#: src/app/events.rs ui/panel.slint
+msgid "Tuck into the screen edge when idle"
+msgstr "หลบเข้าขอบจอเองเมื่อไม่ได้ใช้"
+
+#: src/snap.rs src/app/mod.rs
+msgid "VOLUBILIS by Belisan (CC BY-SA 4.0)"
+msgstr "VOLUBILIS โดย Belisan (CC BY-SA 4.0)"
+
+#: ui/panel.slint
+msgid "Voice and dictionary"
+msgstr "เสียงและพจนานุกรม"
+
+#: src/app/bubble.rs
+msgid "Voice settings"
+msgstr "ตั้งค่าเสียง"
+
+#: ui/panel.slint
+msgid "Voices"
+msgstr "เสียงอ่าน"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Voices: Thai {}, English {}"
+msgstr "เสียงอ่าน: ไทย {} / อังกฤษ {}"
+
+#: src/app/bubble.rs src/app/words.rs
+msgid "What does \"{}\" mean?"
+msgstr "\"{}\" แปลว่าอะไร"
+
+#: ui/panel.slint
+msgid "Who Jaimi talks to"
+msgstr "เจมี่คุยกับใครบ้าง"
+
+#: ui/panel.slint
+msgid "Words looked up: {}"
+msgstr "คำที่เคยค้น: {}"
+
+#: ui/panel.slint
+msgid "Writing"
+msgstr "งานเขียน"
+
+#: src/app/bubble.rs
+msgid "Yes, open with Windows"
+msgstr "เปิดพร้อม Windows"
+
+#: ui/panel.slint
+msgid "baht text 1,250.50"
+msgstr "1,250.50 บาท เป็นตัวหนังสือ"
+
+#: ui/panel.slint
+msgid "bmi 170 65"
+msgstr "bmi สูง 170 หนัก 65"
+
+#: ui/panel.slint
+msgid "cost 80 margin 30%"
+msgstr "ทุน 80 กำไร 30%"
+
+#: ui/panel.slint
+msgid "cost 80 price 120"
+msgstr "ทุน 80 ขาย 120"
+
+#: ui/panel.slint
+msgid "count the quick brown fox"
+msgstr "นับคำ แมวน้อยนอนอยู่บนหลังคา"
+
+#: ui/panel.slint
+msgid "days between 1/1/2027 and 31/3/2027"
+msgstr "1/1/2570 ถึง 31/3/2570 กี่วัน"
+
+#: ui/panel.slint
+msgid "days until new year"
+msgstr "อีกกี่วันถึงปีใหม่"
+
+#: src/app/dial.rs ui/panel.slint
+msgid "define "
+msgstr "ความหมาย "
+
+#: src/app/bubble.rs
+msgid "define {}"
+msgstr "ความหมาย {}"
+
+#: ui/panel.slint
+msgid "flip a coin"
+msgstr "โยนเหรียญ"
+
+#: ui/panel.slint
+msgid "in 30 days"
+msgstr "อีก 30 วัน"
+
+#: ui/panel.slint
+msgid "invoice 10,000"
+msgstr "ค่าจ้าง 10,000 หัก ณ ที่จ่าย 3%"
+
+#: ui/panel.slint
+msgid "loan 500,000 5% 5 years"
+msgstr "กู้ 500,000 ดอกเบี้ย 5% 5 ปี"
+
+#: src/snap.rs src/app/panel.rs
+msgid "not yet"
+msgstr "ยังไม่มี"
+
+#: src/app/dial.rs ui/panel.slint
+msgid "note: "
+msgstr "จดว่า "
+
+#: ui/panel.slint
+msgid "remind me to "
+msgstr "เตือน"
+
+#: ui/panel.slint
+msgid "save 1,000 a month 3% 5 years"
+msgstr "ฝาก 1,000 ทุกเดือน 3% 5 ปี"
+
+#: ui/panel.slint
+msgid "sleep now"
+msgstr "ถ้านอนตอนนี้ ควรตื่นกี่โมง"
+
+#: ui/panel.slint
+msgid "split 1,200 by 4"
+msgstr "หาร 1,200 4 คน"
+
+#: ui/panel.slint
+msgid "time in Tokyo"
+msgstr "ตอนนี้โตเกียวกี่โมง"
+
+#: ui/panel.slint
+msgid "timer "
+msgstr "ตั้งเวลา "
+
+#: ui/panel.slint
+msgid "vat 10,700 included"
+msgstr "ถอด vat 10,700"
+
+#: ui/panel.slint
+msgid "wake up at 6:30"
+msgstr "จะตื่น 6:30 ควรนอนกี่โมง"
+
+#: ui/panel.slint
+msgid "what day is 1/1/2027"
+msgstr "1/1/2570 ตรงกับวันอะไร"
+
+#: ui/panel.slint
+msgid "what should I eat"
+msgstr "กินอะไรดี"
+
+#: src/snap.rs src/app/panel.rs
+msgid "yes"
+msgstr "มีแล้ว"
+
+#: src/app/alarms.rs
+msgid "{} ({} min late)"
+msgstr "{} (เลยมา {} นาที)"
+
+#: src/app/mod.rs
+msgid "{} hr"
+msgstr "{} ชั่วโมง"
+
+#: src/app/alarms.rs
+msgid "{} is over"
+msgstr "ครบ {} แล้ว"
+
+#: src/snap.rs src/app/mod.rs ui/panel.slint
+msgid "{} min"
+msgstr "{} นาที"
+
+#: src/app/mod.rs
+msgid "{} sec"
+msgstr "{} วินาที"
+
+#: src/snap.rs src/app/panel.rs
+msgid "{}, only when you ask the AI, and to sum up memory after the panel closes."
+msgstr "{} เฉพาะตอนถาม AI และตอนย่อความจำหลังปิดแผง"
+
+#~ msgid "When should I remind you? Try again with a time, like: remind me to {} at 8pm, or in 30 minutes."
+#~ msgstr "จะให้เตือนตอนไหน ลองใหม่โดยบอกเวลาด้วย เช่น เตือน{}ตอนสองทุ่ม หรือ อีก 30 นาที"

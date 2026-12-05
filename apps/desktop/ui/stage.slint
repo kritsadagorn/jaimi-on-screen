@@ -1,0 +1,225 @@
+import { Zen, Px, PixelIcon } from "parts.slint";
+
+export struct DialItem {
+    id: string,
+    label: string,
+    // where the button sits, from Jaimi's center (physical px)
+    dx: float,
+    dy: float,
+}
+
+// Jaimi on the desktop: the pixel sprite, a soft glow and a pixel outline when it's under the pointer, and the
+// dial that blooms around it. One window, sized by the app to what is showing: just Jaimi, the strip tucked into a
+// screen edge, or Jaimi with its dial. Lengths are physical pixels (the window runs at scale 1 so the pixel art
+// stays crisp); `u` is the display scale for everything that isn't pixel art.
+export component Stage inherits Window {
+    title: "Jaimi";
+    default-font-family: Zen.font;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+
+    in property <length> view-w: 64px;
+    in property <length> view-h: 64px;
+    width: root.view-w;
+    height: root.view-h;
+
+    in property <image> frame;
+    in property <image> outline;
+    in property <length> img-x;
+    in property <length> img-y;
+    in property <length> img-size: 64px;
+    in property <float> u: 1;
+    // under the pointer: glow and outline
+    in property <bool> lit;
+    // the mouse button is down on Jaimi
+    in property <bool> squish;
+    // true for a moment: pixel sparks fly out of Jaimi once (saying hello)
+    in property <bool> burst;
+
+    in property <bool> dial-open;
+    in property <[DialItem]> items;
+    // Jaimi's center in the window, the ring's radius, and the part of the ring that's drawn
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> ring: 74px;
+    in property <angle> ring-from: 0deg;
+    in property <angle> ring-span: 360deg;
+
+    callback pressed();
+    callback dragged(length, length);
+    callback released();
+    callback clicked();
+    callback right-clicked();
+    callback hover(bool);
+    callback chose(string);
+
+    property <int> hot: -1;
+    property <float> glow: root.lit || root.dial-open ? 1 : 0;
+    animate glow { duration: 200ms; easing: ease-out; }
+    property <float> ring-t: root.dial-open ? 1 : 0;
+    animate ring-t { duration: root.dial-open ? 320ms : 140ms; easing: ease-out; }
+    property <length> icon-px: 12px * max(1, Math.round(2 * root.u));
+
+    // a soft light behind Jaimi
+    Rectangle {
+        width: root.img-size * 1.9;
+        height: self.width;
+        x: root.img-x + root.img-size / 2 - self.width / 2;
+        y: root.img-y + root.img-size / 2 - self.height / 2;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, Zen.accent.transparentize(50%) 0%, Zen.accent.transparentize(85%) 38%, Zen.accent.transparentize(100%) 70%);
+        opacity: root.glow;
+    }
+
+    // the dial's ring, in pixel dots
+    for j in 40: Rectangle {
+        property <angle> a: root.ring-from + root.ring-span * j / 39;
+        width: Math.round(2 * root.u) * 1px + 1px;
+        height: self.width;
+        x: root.cx + Math.cos(self.a) * root.ring * (0.6 + 0.4 * root.ring-t) - self.width / 2;
+        y: root.cy + Math.sin(self.a) * root.ring * (0.6 + 0.4 * root.ring-t) - self.height / 2;
+        background: Zen.dark ? #ffffff : #26232c;
+        opacity: root.ring-t * (Zen.dark ? 0.32 : 0.28);
+    }
+
+    for it[i] in root.items: Rectangle {
+        property <float> t: root.dial-open ? 1 : 0;
+        animate t {
+            duration: root.dial-open ? 360ms : 130ms;
+            delay: root.dial-open ? i * 35ms : 0ms;
+            easing: ease-out-back;
+        }
+        property <bool> over: ta.has-hover;
+        property <length> size: (self.over ? 48px : 42px) * root.u;
+        animate size { duration: 160ms; easing: ease-out-back; }
+        width: self.size;
+        height: self.size;
+        x: root.cx + it.dx * 1px * self.t - self.size / 2;
+        y: root.cy + it.dy * 1px * self.t - self.size / 2;
+        border-radius: self.size / 2;
+        background: self.over ? Zen.accent : Zen.glass-strong;
+        animate background { duration: 140ms; }
+        border-width: 1px;
+        border-color: self.over ? Zen.accent.brighter(25%) : Zen.line;
+        drop-shadow-blur: 12px * root.u;
+        drop-shadow-offset-y: 3px * root.u;
+        drop-shadow-color: Zen.shadow;
+        opacity: Math.clamp(self.t * 1.6, 0, 1);
+        visible: self.t > 0.01 || root.dial-open;
+        changed over => {
+            if self.over {
+                root.hot = i;
+            } else if root.hot == i {
+                root.hot = -1;
+            }
+        }
+        PixelIcon {
+            name: it.id;
+            width: root.icon-px;
+            height: root.icon-px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            tint: parent.over ? Zen.on-accent : Zen.text;
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.chose(it.id); }
+        }
+    }
+
+    // hello sparks: eight pixels flying out, the diagonal ones smaller, snapped to whole pixels
+    property <float> spark-t: root.burst ? 1 : 0;
+    animate spark-t { duration: root.burst ? 620ms : 0ms; easing: ease-out; }
+    for k in 8: Rectangle {
+        property <angle> a: k * 45deg - 90deg;
+        property <length> r: root.img-size * (0.5 + 0.38 * root.spark-t);
+        property <length> dot: Math.round(root.img-size / (Math.mod(k, 2) == 0 ? 16px : 32px)) * 1px;
+        width: self.dot;
+        height: self.dot;
+        x: Math.round((root.img-x + root.img-size / 2 + Math.cos(self.a) * self.r - self.dot / 2) / 1px) * 1px;
+        y: Math.round((root.img-y + root.img-size / 2 + Math.sin(self.a) * self.r - self.dot / 2) / 1px) * 1px;
+        background: Math.mod(k, 2) == 0 ? Zen.accent : Zen.accent.brighter(35%);
+        opacity: Math.clamp(Math.min(root.spark-t * 6, (1 - root.spark-t) * 1.8), 0, 1);
+        visible: root.spark-t > 0.001 && root.spark-t < 0.999;
+    }
+
+    Image {
+        x: root.img-x;
+        y: root.img-y + (root.squish ? 2px * Math.round(root.img-size / 32px) : 0px);
+        width: root.img-size;
+        height: root.img-size;
+        source: root.frame;
+        image-rendering: pixelated;
+    }
+    Image {
+        x: root.img-x;
+        y: root.img-y + (root.squish ? 2px * Math.round(root.img-size / 32px) : 0px);
+        width: root.img-size;
+        height: root.img-size;
+        source: root.outline;
+        image-rendering: pixelated;
+        colorize: Zen.dark ? Zen.accent.brighter(30%) : Zen.accent-deep;
+        opacity: root.glow;
+    }
+
+    // Jaimi's whole square catches the pointer, gaps between the leaves included. Windows lets clicks through pixels
+    // whose alpha is exactly 0, so this needs some: black at 1/255, the least there is. It darkens what's behind by
+    // under one level of 255 (invisible); a light color would brighten dark wallpapers into a visible square.
+    Rectangle {
+        x: root.img-x;
+        y: root.img-y;
+        width: root.img-size;
+        height: root.img-size;
+        background: #00000001;
+        TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(e) => {
+                if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                    root.pressed();
+                }
+                if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) {
+                    root.released();
+                }
+                if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                    root.right-clicked();
+                }
+            }
+            moved => {
+                root.dragged(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y);
+            }
+            clicked => {
+                root.clicked();
+            }
+            changed has-hover => {
+                root.hover(self.has-hover);
+            }
+        }
+    }
+
+    // the name of the button under the pointer, beside it on the outside
+    if root.hot >= 0 && root.dial-open && root.hot < root.items.length: Rectangle {
+        property <DialItem> it: root.items[root.hot];
+        property <length> bx: root.cx + self.it.dx * 1px;
+        property <length> by: root.cy + self.it.dy * 1px;
+        property <length> gap: 24px * root.u + 6px * root.u;
+        property <bool> side: Math.abs(self.it.dx * 1px) > root.ring * 0.35;
+        width: label.preferred-width + 22px * root.u;
+        height: 28px * root.u;
+        x: !self.side ? self.bx - self.width / 2 : (self.it.dx > 0 ? self.bx + self.gap : self.bx - self.gap - self.width);
+        y: self.side ? self.by - self.height / 2 : (self.it.dy < 0 ? self.by - self.gap - self.height : self.by + self.gap);
+        border-radius: self.height / 2;
+        background: Zen.glass-strong;
+        border-width: 1px;
+        border-color: Zen.line;
+        drop-shadow-blur: 10px * root.u;
+        drop-shadow-color: Zen.shadow;
+        label := Text {
+            text: parent.it.label;
+            color: Zen.text;
+            font-size: 12px * root.u;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

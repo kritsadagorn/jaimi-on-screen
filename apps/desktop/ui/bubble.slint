@@ -1,0 +1,132 @@
+import { Zen, Px, PixelIcon, Glass, Chip } from "parts.slint";
+
+// A short message next to Jaimi, on glass. Never takes keyboard focus; closes itself after a while unless the
+// pointer rests on it.
+export component Bubble inherits Window {
+    title: "Jaimi Bubble";
+    default-font-family: Zen.font;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    in property <image> backdrop;
+    in property <string> mark: "spark";
+    in property <string> heading;
+    in property <string> body;
+    in property <string> foot;
+    // up to two buttons, empty = none
+    in property <string> act0;
+    in property <string> act1;
+    in property <string> icon0;
+    in property <string> icon1;
+    callback act(int);
+    callback hover(bool);
+    // set by the app: open. Opening, the card rises a few pixels with a little overshoot and fades in; closing is
+    // quicker, and the app hides the window once it's over.
+    in property <bool> shown;
+    property <float> appear: root.shown ? 1 : 0;
+    animate appear { duration: root.shown ? 300ms : 130ms; easing: ease-out-back; }
+    property <float> fade: root.shown ? 1 : 0;
+    animate fade { duration: root.shown ? 180ms : 120ms; easing: ease-out; }
+
+    property <length> margin: 18px;
+    property <length> pad: 16px;
+    // as wide as the longest line, between 180 and 320 px
+    property <length> card-w: clamp(max(head-probe.preferred-width + 22px, body-probe.preferred-width, foot-probe.preferred-width) + 2 * root.pad, 180px, 320px);
+    out property <length> want-w: root.card-w + 2 * root.margin;
+    out property <length> want-h: column.preferred-height + 2 * root.margin;
+    width: root.want-w;
+    height: root.want-h;
+
+    head-probe := Text {
+        visible: false;
+        text: root.heading;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    body-probe := Text {
+        visible: false;
+        text: root.body;
+        font-size: 14px;
+    }
+    foot-probe := Text {
+        visible: false;
+        text: root.foot;
+        font-size: 11px;
+    }
+
+    Glass {
+        backdrop: root.backdrop;
+        x: root.margin;
+        y: root.margin - 4px + (1 - root.appear) * 8px;
+        opacity: root.fade;
+        width: root.card-w;
+        height: column.preferred-height;
+        // under the text and buttons, so the buttons still get clicks
+        TouchArea {
+            changed has-hover => { root.hover(self.has-hover); }
+        }
+        // no `if` or `for` in here: Slint creates those only when it first draws, and the app reads want-h
+        // before that to place the window
+        column := VerticalLayout {
+            padding: root.pad;
+            padding-top: 14px;
+            padding-bottom: 12px;
+            spacing: 0px;
+            HorizontalLayout {
+                spacing: 8px;
+                height: root.heading == "" ? 0px : self.preferred-height + 8px;
+                padding-bottom: root.heading == "" ? 0px : 8px;
+                VerticalLayout {
+                    alignment: center;
+                    PixelIcon {
+                        name: root.mark;
+                        tint: Zen.accent;
+                        visible: root.heading != "";
+                    }
+                }
+                Text {
+                    text: root.heading;
+                    color: Zen.text;
+                    font-size: 14px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            Text {
+                text: root.body;
+                color: Zen.text;
+                font-size: 14px;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.foot;
+                color: Zen.faint;
+                font-size: 11px;
+                wrap: word-wrap;
+                height: root.foot == "" ? 0px : self.preferred-height + 8px;
+                vertical-alignment: bottom;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                height: root.act0 == "" ? 0px : 40px;
+                padding-top: 12px;
+                visible: root.act0 != "";
+                Chip {
+                    text: root.act1;
+                    icon: root.icon1;
+                    visible: root.act1 != "";
+                    width: root.act1 == "" ? 0px : self.preferred-width;
+                    clicked => { root.act(1); }
+                }
+                Chip {
+                    text: root.act0;
+                    icon: root.icon0;
+                    strong: true;
+                    clicked => { root.act(0); }
+                }
+            }
+        }
+    }
+}

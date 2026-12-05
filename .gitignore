@@ -1,0 +1,17 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# dev tool: pixelfx checkout (git clone https://github.com/patch-gg/pixelfx tools/pixelfx)
+/tools/pixelfx/
+
+# mascot review sheet (regenerate with: node assets/mascot/build.mjs --review)
+/assets/mascot/preview/review.png
+
+# local secrets and editor state
+.env
+.claude/settings.local.json
+
+# local tool state
+.claude/.headroom_*
+/.serena/

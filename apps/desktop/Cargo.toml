@@ -1,0 +1,63 @@
+[package]
+name = "jaimi"
+description = "Jaimi desktop: the orb, dial, bubble and panel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+jaimi-core = { path = "../../crates/jaimi-core" }
+jaimi-memory = { path = "../../crates/jaimi-memory" }
+jaimi-dict = { path = "../../crates/jaimi-dict" }
+jaimi-llm = { path = "../../crates/jaimi-llm" }
+jaimi-tools = { path = "../../crates/jaimi-tools" }
+# the operating system's secure random numbers (passwords, UUIDs)
+getrandom = "0.2"
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = { version = "1", default-features = false, features = ["parse", "display", "serde"] }
+# The software renderer draws every window into a plain pixel buffer. On Windows we hand that buffer to a layered
+# window ourselves (src/os/win), which gives real per-pixel transparency with no OpenGL driver loaded.
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-systemfonts", "software-renderer-path"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_Security_Credentials",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows = { version = "0.62", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Media_Core",
+    "Media_Playback",
+    "Media_SpeechSynthesis",
+    "Storage_Streams",
+    "Win32_System_Com",
+] }
+
+# Linux (development): winit draws the same Slint UI with the software renderer.
+[target.'cfg(not(windows))'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-winit"] }
+libc = "0.2"
+
+[build-dependencies]
+slint-build = "1.19"
+embed-resource = "3"

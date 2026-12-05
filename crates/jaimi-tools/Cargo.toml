@@ -1,0 +1,11 @@
+[package]
+name = "jaimi-tools"
+description = "Jaimi's everyday tools: calculator, units, money, dates, world clock, text, developer and design helpers. Offline, no dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

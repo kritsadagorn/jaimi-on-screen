@@ -1,0 +1,942 @@
+import { Zen, Px, PixelIcon, Chip, IconButton, IconTabs, Row, Toggle, Field, Segmented, Caption, Heading, PixelDots, Reveal, Page } from "parts.slint";
+
+export struct ChatLine {
+    mine: bool,
+    title: string,
+    body: string,
+    note: string,
+    speakable: bool,
+    link: string,
+    link-label: string,
+    // what the copy button copies; empty = the title and the body
+    copy: string,
+    // a color shown beside the title (the color tools)
+    swatch: color,
+    has-swatch: bool,
+}
+
+export struct AlarmRow {
+    id: int,
+    time: string,
+    what: string,
+}
+
+export struct NoteRow {
+    day: string,
+    text: string,
+}
+
+export struct ThemeDot {
+    name: string,
+    color: color,
+}
+
+// A raised row on the glass.
+component Tile inherits Rectangle {
+    background: Zen.raised;
+    border-radius: 10px;
+}
+
+// The way back in the header: plain text, brighter under the pointer.
+component Crumb inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    width: label.preferred-width;
+    label := Text {
+        text: root.text;
+        color: ta.has-hover ? Zen.text : Zen.muted;
+        animate color { duration: Zen.quick; }
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A way to start on the empty page: a pixel icon over a short name, in a row of equal tiles.
+component Starter inherits Rectangle {
+    in property <string> icon;
+    in property <string> text;
+    callback clicked();
+    height: 52px;
+    min-width: 0px;
+    border-radius: 12px;
+    background: ta.pressed ? Zen.raised-hover.darker(10%) : (ta.has-hover ? Zen.raised-hover : Zen.raised);
+    animate background { duration: Zen.quick; easing: ease-out; }
+    VerticalLayout {
+        // the icon and the name dip a pixel under the press
+        padding-top: ta.pressed ? 9px : 8px;
+        padding-bottom: ta.pressed ? 7px : 8px;
+        spacing: 5px;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            PixelIcon {
+                name: root.icon;
+                tint: ta.has-hover ? Zen.accent-text : Zen.text;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Zen.muted;
+            font-size: 11px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A group of settings: a small heading and what's under it.
+component Group inherits VerticalLayout {
+    in property <string> title;
+    spacing: 6px;
+    padding-top: 6px;
+    Heading {
+        text: root.title;
+    }
+    @children
+}
+
+// What Jaimi says: a frosted speech bubble beside Jaimi, its corner nearest Jaimi pointed like a chat message's. It is
+// only as big as what's in it (a line and a text box to start with) and grows up to a limit; then it scrolls. The
+// window around it never moves or resizes while open; its clear part lets clicks through.
+//
+// Pages: 0 ask, 1 reminders and notes, 2 memory, 3 settings, 4 tools. Every text is English, wrapped in @tr() for
+// translation (translations/<lang>/LC_MESSAGES/jaimi.po).
+export component Panel inherits Window {
+    title: "Jaimi";
+    default-font-family: Zen.font;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+
+    // geometry, read by the app to place the window and frost the glass
+    out property <length> tail-w: 0px;
+    out property <length> side: 14px;
+    out property <length> card-x: root.side + root.tail-w;
+    out property <length> card-w: 296px;
+    out property <length> card-top: 12px;
+    out property <length> max-h: 328px;
+    out property <length> want-w: root.card-w + 2 * root.card-x;
+    out property <length> want-h: root.card-top + root.max-h + 24px;
+    width: root.want-w;
+    height: root.want-h;
+
+    // set by the app: Jaimi is left of the bubble; the bubble grows upward (Jaimi is in the lower half of the screen);
+    // Jaimi's middle, in this window; open (the app hides the window once the closing motion is over)
+    in property <bool> tail-left;
+    in property <bool> grow-up: true;
+    in property <length> tail-y: 240px;
+    in property <bool> shown;
+
+    in-out property <int> page;
+    property <[string]> page-names: [@tr("Ask"), @tr("Reminders and notes"), @tr("Memory"), @tr("Settings"), @tr("Everyday tools")];
+
+    in property <image> avatar;
+    // the screen behind the bubble at its largest, blurred (empty = no frosting)
+    in property <image> backdrop;
+    property <bool> frosted: root.backdrop.width > 0;
+
+    // ask
+    in property <[ChatLine]> lines;
+    in property <bool> thinking;
+    in-out property <string> draft;
+    in property <string> placeholder: @tr("Ask Jaimi anything");
+    callback submit(string);
+    callback speak-line(int);
+    callback copy-line(int);
+    callback open-link(string);
+
+    // reminders and notes
+    in property <[AlarmRow]> alarms;
+    in property <[NoteRow]> notes;
+    callback cancel-alarm(int);
+    callback quick-timer(int);
+    callback delete-note(int);
+
+    // memory
+    in property <string> fav-text;
+    in property <string> note-text;
+    in property <int> words-count;
+    in-out property <bool> learn;
+    in-out property <bool> share-memory;
+    in property <bool> confirm-forget;
+    callback open-memory();
+    callback forget-all();
+
+    // settings. Languages: each in its own words, so anyone can find theirs (filled from src/i18n.rs)
+    in property <[string]> languages: ["English", "ไทย"];
+    in-out property <int> language;
+    in property <[ThemeDot]> themes;
+    in property <string> theme;
+    in-out property <int> fps;
+    in-out property <int> provider;
+    in-out property <string> model;
+    in-out property <string> base-url;
+    in-out property <string> key-draft;
+    in property <string> key-status;
+    in property <string> model-hint;
+    in-out property <bool> speak-answers;
+    in-out property <bool> autostart;
+    in-out property <bool> start-sound;
+    in-out property <bool> auto-tuck;
+    in property <string> talks-to;
+    in property <string> hotkeys;
+    in property <string> dict-status;
+    in property <string> voice-status;
+    in property <string> version;
+    callback set-language(int);
+    callback set-theme(string);
+    callback set-fps(int);
+    callback set-provider(int);
+    callback save-key(string);
+    callback save-model(string);
+    callback save-base-url(string);
+    callback open-voice-settings();
+
+    // tools: examples to start from, by kind of work. They run on this machine, without AI (crates/jaimi-tools).
+    in-out property <int> tool-tab;
+    property <[{icon: string, name: string, examples: [string]}]> tools: [
+        {
+            icon: "spark",
+            name: @tr("Every day"),
+            examples: [@tr("split 1,200 by 4"), @tr("20% off 1,590"), @tr("days until new year"), @tr("time in Tokyo"), @tr("what should I eat"), @tr("flip a coin")],
+        },
+        {
+            icon: "note",
+            name: @tr("Office"),
+            examples: [@tr("vat 10,700 included"), @tr("invoice 10,000"), @tr("baht text 1,250.50"), @tr("days between 1/1/2027 and 31/3/2027"), @tr("in 30 days"), @tr("2026 to buddhist")],
+        },
+        {
+            icon: "calc",
+            name: @tr("Study"),
+            examples: ["sqrt 2 + 3^2", @tr("15% of 80"), @tr("5 ft to cm"), @tr("1234 in words"), @tr("100 f to c"), @tr("what day is 1/1/2027")],
+        },
+        {
+            icon: "code",
+            name: @tr("Code"),
+            examples: ["uuid", "base64 hello", "url encode a b&c", "timestamp", "hex 255", "password 20"],
+        },
+        {
+            icon: "drop",
+            name: @tr("Design"),
+            examples: ["#f5bec8", "contrast #777 #fff", "24px to rem", "16:9 width 1280", "1920x1080", "lorem 30"],
+        },
+        {
+            icon: "cash",
+            name: @tr("Selling"),
+            examples: [@tr("cost 80 price 120"), @tr("cost 80 margin 30%"), "vat 1,000", @tr("loan 500,000 5% 5 years"), @tr("save 1,000 a month 3% 5 years")],
+        },
+        {
+            icon: "text",
+            name: @tr("Writing"),
+            examples: [@tr("count the quick brown fox"), "title the lord of the rings", "sentence HELLO THERE. HOW ARE YOU?", "fix l;ylfu", "snake Hello World"],
+        },
+        {
+            icon: "leaf",
+            name: @tr("Health and home"),
+            examples: [@tr("bmi 170 65"), @tr("wake up at 6:30"), @tr("sleep now"), @tr("1 rai to sq wa"), @tr("3 cups to ml")],
+        },
+    ];
+    property <[string]> tool-icons: ["spark", "note", "calc", "code", "drop", "cash", "text", "leaf"];
+
+    callback toggled(string, bool);
+    callback page-changed(int);
+    callback dismiss();
+
+    public function focus-ask() {
+        ask.focus-end();
+    }
+    public function scroll-end() {
+        chat.content-y = min(0px, chat.height - chat.content-height);
+    }
+    function go(p: int) {
+        root.page = p;
+        root.page-changed(p);
+        if p == 0 {
+            ask.focus-end();
+        }
+    }
+    // start from an example: in the box, ready to change and send
+    function use-example(text: string) {
+        root.draft = text;
+        root.go(0);
+    }
+
+    property <length> pad: 12px;
+    property <length> head-h: 26px;
+    property <length> inner-w: root.card-w - 2 * root.pad;
+    // what the page needs, under the header
+    property <length> body-h: root.page == 0 ? chat-column.preferred-height + 10px + 34px
+        : root.page == 1 ? remind-column.preferred-height
+        : root.page == 2 ? memory-column.preferred-height
+        : root.page == 3 ? settings-column.preferred-height
+        : tools-column.preferred-height;
+    property <length> card-h: clamp(root.pad + 2px + root.head-h + 8px + root.body-h + root.pad, 112px, root.max-h);
+
+    // opening: the bubble slides out of Jaimi with a little overshoot, then its contents fade in; closing is quicker
+    property <float> appear: root.shown ? 1 : 0;
+    animate appear { duration: root.shown ? 320ms : 150ms; easing: ease-out-back; }
+    property <float> fade: root.shown ? 1 : 0;
+    animate fade { duration: root.shown ? 200ms : 130ms; easing: ease-out; }
+    property <float> inside: root.shown ? 1 : 0;
+    animate inside { duration: root.shown ? 240ms : 90ms; delay: root.shown ? 70ms : 0ms; easing: ease-out; }
+
+    FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            return reject;
+        }
+
+        card := Rectangle {
+            x: root.card-x + (1 - root.appear) * (root.tail-left ? -14px : 14px);
+            y: (root.grow-up ? root.card-top + root.max-h - self.height : root.card-top) + (1 - root.appear) * (root.grow-up ? 6px : -6px);
+            width: root.card-w;
+            height: root.card-h;
+            animate height { duration: Zen.calm; easing: ease-out; }
+            opacity: root.fade;
+            // round, except the corner nearest Jaimi
+            border-top-left-radius: root.tail-left && !root.grow-up ? 6px : 20px;
+            border-top-right-radius: !root.tail-left && !root.grow-up ? 6px : 20px;
+            border-bottom-left-radius: root.tail-left && root.grow-up ? 6px : 20px;
+            border-bottom-right-radius: !root.tail-left && root.grow-up ? 6px : 20px;
+            clip: true;
+            background: Zen.glass;
+            border-width: 1px;
+            border-color: Zen.line;
+            drop-shadow-blur: 18px;
+            drop-shadow-offset-y: 5px;
+            drop-shadow-color: Zen.shadow;
+
+            // the frosted backdrop stays put on the screen while the bubble grows over it
+            Image {
+                x: root.card-x - parent.x;
+                y: root.card-top - parent.y;
+                width: root.card-w;
+                height: root.max-h;
+                source: root.backdrop;
+                image-fit: fill;
+            }
+            Rectangle {
+                background: root.frosted ? Zen.glass : transparent;
+            }
+            // light on the top edge
+            Rectangle {
+                y: 0px;
+                height: min(parent.height, 56px);
+                background: @linear-gradient(180deg, Zen.sheen 0%, Zen.sheen.transparentize(100%) 100%);
+            }
+
+            VerticalLayout {
+                padding: root.pad;
+                padding-top: root.pad - 2px;
+                spacing: 8px;
+
+                // header: who is talking (or the way back), shortcuts, close
+                HorizontalLayout {
+                    height: root.head-h;
+                    spacing: 0px;
+                    if root.page == 0: Text {
+                        text: "Jaimi";
+                        color: Zen.text;
+                        font-size: 13px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    if root.page != 0: Crumb {
+                        text: "Jaimi";
+                        clicked => { root.go(0); }
+                    }
+                    if root.page != 0: Text {
+                        text: "  /  ";
+                        color: Zen.faint;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                    }
+                    if root.page != 0: Text {
+                        text: root.page-names[root.page];
+                        color: Zen.text;
+                        font-size: 13px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    if root.page == 0: IconButton {
+                        icon: "grid";
+                        size: 26px;
+                        clicked => { root.go(4); }
+                    }
+                    if root.page == 0: IconButton {
+                        icon: "bell";
+                        size: 26px;
+                        clicked => { root.go(1); }
+                    }
+                    if root.page == 0: IconButton {
+                        icon: "heart";
+                        size: 26px;
+                        clicked => { root.go(2); }
+                    }
+                    if root.page == 0: IconButton {
+                        icon: "gear";
+                        size: 26px;
+                        clicked => { root.go(3); }
+                    }
+                    IconButton {
+                        icon: "close";
+                        size: 26px;
+                        clicked => { root.dismiss(); }
+                    }
+                }
+
+                // pages share this space; the current one slides in
+                Rectangle {
+                    vertical-stretch: 1;
+                    opacity: root.inside;
+
+                    Page {
+                        index: 0;
+                        current: root.page;
+                        VerticalLayout {
+                            spacing: 10px;
+                            chat := Flickable {
+                                vertical-stretch: 1;
+                                content-height: chat-column.preferred-height;
+                                chat-column := VerticalLayout {
+                                    width: chat.width;
+                                    spacing: 10px;
+                                    alignment: start;
+                                    if root.lines.length == 0: VerticalLayout {
+                                        spacing: 10px;
+                                        Reveal {
+                                            Text {
+                                                text: @tr("How can I help?");
+                                                color: Zen.text;
+                                                font-size: 15px;
+                                            }
+                                        }
+                                        // starts of commands: they fill the box, the rest is up to the user
+                                        HorizontalLayout {
+                                            spacing: 4px;
+                                            for s[k] in [
+                                                { icon: "dict", text: @tr("Define"), fill: @tr("define ") },
+                                                { icon: "time", text: @tr("Timer"), fill: @tr("timer ") },
+                                                { icon: "bell", text: @tr("Remind"), fill: @tr("remind me to ") },
+                                                { icon: "note", text: @tr("Note"), fill: @tr("note: ") },
+                                                { icon: "grid", text: @tr("Tools"), fill: "" },
+                                            ]: Reveal {
+                                                delay: 50ms + k * 35ms;
+                                                // equal tiles: no width of their own, the row shares out its width
+                                                preferred-width: 0px;
+                                                horizontal-stretch: 1;
+                                                Starter {
+                                                    icon: s.icon;
+                                                    text: s.text;
+                                                    clicked => {
+                                                        if s.fill == "" {
+                                                            root.go(4);
+                                                        } else {
+                                                            root.draft = s.fill;
+                                                            ask.focus-end();
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    for l[i] in root.lines: Reveal {
+                                        HorizontalLayout {
+                                            alignment: l.mine ? end : stretch;
+                                            if l.mine: Rectangle {
+                                                max-width: root.inner-w * 0.85;
+                                                background: Zen.accent;
+                                                border-radius: 13px;
+                                                border-bottom-right-radius: 4px;
+                                                HorizontalLayout {
+                                                    padding-left: 11px;
+                                                    padding-right: 11px;
+                                                    padding-top: 6px;
+                                                    padding-bottom: 6px;
+                                                    Text {
+                                                        text: l.body;
+                                                        color: Zen.on-accent;
+                                                        font-size: 13px;
+                                                        wrap: word-wrap;
+                                                    }
+                                                }
+                                            }
+                                            // Jaimi's own words need no box: the bubble is Jaimi talking
+                                            if !l.mine: VerticalLayout {
+                                                spacing: 2px;
+                                                if l.title != "": HorizontalLayout {
+                                                    spacing: 8px;
+                                                    if l.has-swatch: VerticalLayout {
+                                                        alignment: center;
+                                                        Rectangle {
+                                                            width: 16px;
+                                                            height: 16px;
+                                                            border-radius: 4px;
+                                                            background: l.swatch;
+                                                            border-width: 1px;
+                                                            border-color: Zen.line;
+                                                        }
+                                                    }
+                                                    Text {
+                                                        text: l.title;
+                                                        color: Zen.text;
+                                                        font-size: 16px;
+                                                        font-weight: 700;
+                                                        wrap: word-wrap;
+                                                        horizontal-stretch: 1;
+                                                    }
+                                                }
+                                                if l.body != "": Text {
+                                                    text: l.body;
+                                                    color: l.title != "" ? Zen.muted : Zen.text;
+                                                    font-size: l.title != "" ? 12px : 13px;
+                                                    wrap: word-wrap;
+                                                }
+                                                if l.note != "": Text {
+                                                    text: l.note;
+                                                    color: Zen.faint;
+                                                    font-size: 10px;
+                                                    wrap: word-wrap;
+                                                }
+                                                HorizontalLayout {
+                                                    spacing: 0px;
+                                                    alignment: start;
+                                                    if l.speakable: IconButton {
+                                                        icon: "speak";
+                                                        size: 24px;
+                                                        clicked => { root.speak-line(i); }
+                                                    }
+                                                    IconButton {
+                                                        icon: "copy";
+                                                        size: 24px;
+                                                        clicked => { root.copy-line(i); }
+                                                    }
+                                                    if l.link != "": Chip {
+                                                        text: l.link-label;
+                                                        clicked => { root.open-link(l.link); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if root.thinking: Reveal {
+                                        HorizontalLayout {
+                                            alignment: start;
+                                            padding-top: 2px;
+                                            padding-bottom: 2px;
+                                            PixelDots { }
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                ask := Field {
+                                    text <=> root.draft;
+                                    placeholder: root.placeholder;
+                                    radius: 17px;
+                                    accepted(t) => { root.submit(t); }
+                                }
+                                IconButton {
+                                    icon: "send";
+                                    strong: root.draft != "";
+                                    size: 34px;
+                                    clicked => { root.submit(root.draft); }
+                                }
+                            }
+                        }
+                    }
+
+                    // reminders and notes
+                    Page {
+                        index: 1;
+                        current: root.page;
+                        Flickable {
+                            content-height: remind-column.preferred-height;
+                            remind-column := VerticalLayout {
+                                width: parent.width;
+                                spacing: 6px;
+                                alignment: start;
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    alignment: start;
+                                    for m in [5, 10, 25, 60]: Chip {
+                                        icon: m == 5 ? "time" : "";
+                                        text: @tr("{} min", m);
+                                        clicked => { root.quick-timer(m); }
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Coming up");
+                                    if root.alarms.length == 0: Caption {
+                                        text: @tr("Nothing yet. Try: remind me to stretch at 4pm");
+                                    }
+                                    for a in root.alarms: Reveal {
+                                        rise: 4px;
+                                        Tile {
+                                            height: 36px;
+                                            HorizontalLayout {
+                                                padding-left: 10px;
+                                                padding-right: 4px;
+                                                spacing: 8px;
+                                                Text {
+                                                    text: a.time;
+                                                    color: Zen.accent-text;
+                                                    font-size: 13px;
+                                                    font-weight: 700;
+                                                    vertical-alignment: center;
+                                                    min-width: 42px;
+                                                }
+                                                Text {
+                                                    text: a.what;
+                                                    color: Zen.text;
+                                                    font-size: 12px;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                    horizontal-stretch: 1;
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    IconButton {
+                                                        icon: "close";
+                                                        size: 24px;
+                                                        clicked => { root.cancel-alarm(a.id); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Notes");
+                                    if root.notes.length == 0: Caption {
+                                        text: @tr("Nothing yet. Try: note: buy eggs");
+                                    }
+                                    for n[i] in root.notes: Reveal {
+                                        rise: 4px;
+                                        Tile {
+                                            HorizontalLayout {
+                                                padding-left: 10px;
+                                                padding-right: 4px;
+                                                padding-top: 6px;
+                                                padding-bottom: 6px;
+                                                spacing: 8px;
+                                                VerticalLayout {
+                                                    horizontal-stretch: 1;
+                                                    spacing: 1px;
+                                                    Text {
+                                                        text: n.text;
+                                                        color: Zen.text;
+                                                        font-size: 12px;
+                                                        wrap: word-wrap;
+                                                    }
+                                                    Text {
+                                                        text: n.day;
+                                                        color: Zen.faint;
+                                                        font-size: 10px;
+                                                    }
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    IconButton {
+                                                        icon: "close";
+                                                        size: 24px;
+                                                        clicked => { root.delete-note(i); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // memory
+                    Page {
+                        index: 2;
+                        current: root.page;
+                        Flickable {
+                            content-height: memory-column.preferred-height;
+                            memory-column := VerticalLayout {
+                                width: parent.width;
+                                spacing: 6px;
+                                alignment: start;
+                                Caption {
+                                    text: @tr("Kept as a few short keywords, on this computer only.");
+                                }
+                                Toggle {
+                                    text: @tr("Learn from how I use Jaimi");
+                                    on <=> root.learn;
+                                    toggled(v) => { root.toggled("learn", v); }
+                                }
+                                Toggle {
+                                    text: @tr("Send memory with AI questions");
+                                    hint: @tr("Only fav.txt and note.txt");
+                                    on <=> root.share-memory;
+                                    toggled(v) => { root.toggled("share-memory", v); }
+                                }
+                                Group {
+                                    title: @tr("Likes and dislikes");
+                                    Tile {
+                                        VerticalLayout {
+                                            padding: 10px;
+                                            Text {
+                                                text: root.fav-text == "" ? @tr("Nothing yet") : root.fav-text;
+                                                color: root.fav-text == "" ? Zen.faint : Zen.text;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Things you asked me to remember");
+                                    Tile {
+                                        VerticalLayout {
+                                            padding: 10px;
+                                            Text {
+                                                text: root.note-text == "" ? @tr("Nothing yet") : root.note-text;
+                                                color: root.note-text == "" ? Zen.faint : Zen.text;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+                                Caption {
+                                    text: @tr("Words looked up: {}", root.words-count);
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    alignment: start;
+                                    Chip {
+                                        icon: "note";
+                                        text: @tr("Open folder");
+                                        clicked => { root.open-memory(); }
+                                    }
+                                    Chip {
+                                        icon: "close";
+                                        text: root.confirm-forget ? @tr("Press again to confirm") : @tr("Forget everything");
+                                        strong: root.confirm-forget;
+                                        clicked => { root.forget-all(); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // settings
+                    Page {
+                        index: 3;
+                        current: root.page;
+                        Flickable {
+                            content-height: settings-column.preferred-height;
+                            settings-column := VerticalLayout {
+                                width: parent.width;
+                                spacing: 6px;
+                                alignment: start;
+                                Group {
+                                    title: @tr("General");
+                                    padding-top: 0px;
+                                    Segmented {
+                                        options: root.languages;
+                                        current <=> root.language;
+                                        picked(i) => { root.set-language(i); }
+                                    }
+                                    Toggle {
+                                        text: @tr("Open when Windows starts");
+                                        hint: @tr("Jaimi keeps running in the background, in the tray by the clock, and uses almost nothing while idle.");
+                                        on <=> root.autostart;
+                                        toggled(v) => { root.toggled("autostart", v); }
+                                    }
+                                    Toggle {
+                                        text: @tr("Startup sound");
+                                        hint: @tr("A short chime when Jaimi opens");
+                                        on <=> root.start-sound;
+                                        toggled(v) => { root.toggled("start-sound", v); }
+                                    }
+                                    Toggle {
+                                        text: @tr("Tuck into the screen edge when idle");
+                                        on <=> root.auto-tuck;
+                                        toggled(v) => { root.toggled("auto-tuck", v); }
+                                    }
+                                    Toggle {
+                                        text: @tr("Read answers aloud");
+                                        on <=> root.speak-answers;
+                                        toggled(v) => { root.toggled("speak-answers", v); }
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Jaimi's color");
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        alignment: start;
+                                        for t in root.themes: Rectangle {
+                                            width: 26px;
+                                            height: 26px;
+                                            border-radius: 7px;
+                                            border-width: t.name == root.theme ? 2px : 0px;
+                                            border-color: Zen.text;
+                                            background: ta.has-hover ? Zen.raised-hover : transparent;
+                                            animate background { duration: Zen.quick; }
+                                            Rectangle {
+                                                x: ta.pressed ? 6px : 5px;
+                                                y: ta.pressed ? 6px : 5px;
+                                                width: ta.pressed ? 14px : 16px;
+                                                height: self.width;
+                                                border-radius: 4px;
+                                                background: t.color;
+                                            }
+                                            ta := TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.set-theme(t.name); }
+                                            }
+                                        }
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Smoothness (frames per second)");
+                                    Segmented {
+                                        options: ["24", "30", "60", "120"];
+                                        current <=> root.fps;
+                                        picked(i) => { root.set-fps(i); }
+                                    }
+                                    Caption {
+                                        text: @tr("For peeking out, popping out, the dial and the glow. Higher is smoother and uses a little more CPU, only while moving.");
+                                    }
+                                }
+                                Group {
+                                    title: @tr("AI (with your own key)");
+                                    Segmented {
+                                        options: [@tr("Off"), "Claude", @tr("OpenAI and others")];
+                                        current <=> root.provider;
+                                        picked(i) => { root.set-provider(i); }
+                                    }
+                                    if root.provider != 0: HorizontalLayout {
+                                        spacing: 6px;
+                                        Field {
+                                            text <=> root.key-draft;
+                                            placeholder: @tr("API key");
+                                            password: true;
+                                            accepted(t) => { root.save-key(t); }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Chip {
+                                                text: @tr("Save");
+                                                strong: true;
+                                                clicked => { root.save-key(root.key-draft); }
+                                            }
+                                        }
+                                    }
+                                    if root.provider != 0: Caption {
+                                        text: root.key-status;
+                                    }
+                                    if root.provider != 0: Field {
+                                        text <=> root.model;
+                                        placeholder: root.model-hint;
+                                        accepted(t) => { root.save-model(t); }
+                                    }
+                                    if root.provider == 2: Field {
+                                        text <=> root.base-url;
+                                        placeholder: "https://api.openai.com/v1";
+                                        accepted(t) => { root.save-base-url(t); }
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Voice and dictionary");
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        Caption {
+                                            text: root.voice-status;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                        }
+                                        Chip {
+                                            icon: "speak";
+                                            text: @tr("Voices");
+                                            clicked => { root.open-voice-settings(); }
+                                        }
+                                    }
+                                    Caption {
+                                        text: root.dict-status;
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Shortcuts");
+                                    Caption {
+                                        text: root.hotkeys;
+                                    }
+                                }
+                                Group {
+                                    title: @tr("Who Jaimi talks to");
+                                    Caption {
+                                        text: root.talks-to;
+                                    }
+                                }
+                                Caption {
+                                    text: root.version;
+                                    color: Zen.faint;
+                                }
+                            }
+                        }
+                    }
+
+                    // everyday tools
+                    Page {
+                        index: 4;
+                        current: root.page;
+                        Flickable {
+                            content-height: tools-column.preferred-height;
+                            tools-column := VerticalLayout {
+                                width: parent.width;
+                                spacing: 6px;
+                                alignment: start;
+                                IconTabs {
+                                    icons: root.tool-icons;
+                                    current <=> root.tool-tab;
+                                }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    Text {
+                                        text: root.tools[root.tool-tab].name;
+                                        color: Zen.text;
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                    }
+                                }
+                                Caption {
+                                    text: @tr("Pick one, change the numbers, press Enter. Works offline, without AI.");
+                                }
+                                for e[i] in root.tools[root.tool-tab].examples: Reveal {
+                                    delay: i * 30ms;
+                                    rise: 4px;
+                                    Row {
+                                        text: e;
+                                        clicked => { root.use-example(e); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

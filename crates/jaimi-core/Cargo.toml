@@ -1,0 +1,11 @@
+[package]
+name = "jaimi-core"
+description = "Jaimi's core: the local command parser (Thai and English) and app state, no UI and no OS calls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
