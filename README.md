@@ -24,6 +24,11 @@ Light, private, and it works offline, in English and Thai.
 <br>
 
 <p align="center">
+  
+
+https://github.com/user-attachments/assets/7d0ea107-4eaa-4cfd-bc9d-85be55e47cbc
+
+
   <a href="assets/readme/jaimi-v0.1.0.mp4"><img src="assets/readme/video-poster.jpg" width="880" alt="A day with Jaimi: the 90-second video. Click to watch."></a>
   <br><sub><a href="assets/readme/jaimi-v0.1.0.mp4">Watch the video: a day with Jaimi (1:30)</a></sub>
 </p>
