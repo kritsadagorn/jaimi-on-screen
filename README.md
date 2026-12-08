@@ -171,17 +171,18 @@ disk space.
 
 ## Getting started
 
-> [!NOTE]
-> Jaimi is new and has no release yet. Until the first one, build it from source with one command (see
-> [Building from source](#building-from-source)).
-
 **You need** Windows 10 (version 1703 or later) or Windows 11, 64-bit. The optional parts have their own needs: see
 [System requirements](#system-requirements). macOS and mobile are planned.
 
-1. Run `jaimi.exe`. Jaimi appears with a little sparkle and a chime, then tucks into the nearest screen edge.
-2. Point at its leaves and it peeks out. Click to bring it out.
-3. Point at Jaimi for the dial, or click it to open the speech bubble.
-4. To start Jaimi with Windows, turn on **Settings / General / Open when Windows starts**.
+1. Download **`Jaimi-0.1.0-windows-x64.zip`** from the [latest release](https://github.com/kritsadagorn/jaimi-on-screen/releases/latest) and unzip it anywhere you
+   like. Keep the `dict` folder beside `jaimi.exe`: it's the dictionary.
+2. Run `jaimi.exe`. It isn't code-signed yet, so Windows may say "Windows protected your PC": choose **More info**,
+   then **Run anyway**. Jaimi appears with a little sparkle and a chime, then tucks into the nearest screen edge.
+3. Point at its leaves and it peeks out. Click to bring it out.
+4. Point at Jaimi for the dial, or click it to open the speech bubble.
+5. To start Jaimi with Windows, turn on **Settings / General / Open when Windows starts**.
+
+Or [build it from source](#building-from-source) with one command.
 
 Jaimi runs in the background, in the tray by the clock. Right-click Jaimi or the tray icon for the menu: do not
 disturb, color, hide, quit.
@@ -454,7 +455,7 @@ Some parts come with their own terms:
   where the app can be downloaded. If you distribute your own build, show the badge on your download page too (or
   use Slint under the GPLv3 instead).
 - **The Anuphan font** (`assets/fonts/Anuphan`) is under the SIL Open Font License 1.1 (`OFL.txt` beside it).
-- **Dictionary packs** are not in this repository; they are distributed separately under CC BY-SA 4.0, as their
-  source requires.
+- **Dictionary packs** are not in this repository. The release zip carries the VOLUBILIS pack (`dict/volubilis.jdict`)
+  under CC BY-SA 4.0, as its source requires, with its license beside it.
 - **The speech model** is not in this repository or in `jaimi.exe` either. The app downloads it from its authors'
   page on Hugging Face when you ask for voice typing; it is under CC BY-SA 4.0.
