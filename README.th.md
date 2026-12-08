@@ -23,10 +23,9 @@
 
 <br>
 
-<p align="center">
-  <a href="assets/readme/jaimi-v0.1.0.mp4"><img src="assets/readme/video-poster.jpg" width="880" alt="หนึ่งวันกับไจ๋มิ: วิดีโอ 90 วินาที คลิกเพื่อดู"></a>
-  <br><sub><a href="assets/readme/jaimi-v0.1.0.mp4">ดูวิดีโอ: หนึ่งวันกับไจ๋มิ (1:30)</a></sub>
-</p>
+https://github.com/user-attachments/assets/7d0ea107-4eaa-4cfd-bc9d-85be55e47cbc
+
+<p align="center"><sub>เล่นในหน้านี้ไม่ได้? <a href="https://github.com/kritsadagorn/jaimi-on-screen/raw/main/assets/readme/jaimi-v0.1.0.mp4">ดาวน์โหลดวิดีโอ</a> (7.5 MB)</sub></p>
 
 <table>
   <tr>
