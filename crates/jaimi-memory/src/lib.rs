@@ -63,8 +63,13 @@ impl Memory {
         let dir = dir.as_ref().to_path_buf();
         fs::create_dir_all(&dir)?;
         let master = dir.join("MASTER.md");
-        if !master.exists() {
-            write_atomic(&master, MASTER)?;
+        match fs::read_to_string(&master) {
+            Err(_) => write_atomic(&master, MASTER)?,
+            Ok(old) => {
+                if let Some(new) = updated_prompt(&old) {
+                    write_atomic(&master, &new)?;
+                }
+            }
         }
         let read = |name: &str| fs::read_to_string(dir.join(format!("{name}.txt"))).unwrap_or_default();
         let (fav, note, habit, words) = (read("fav"), read("note"), read("habit"), read("words"));
@@ -159,6 +164,18 @@ impl Memory {
     }
 }
 
+/// Earlier versions asked the AI to call a "remember" tool it never had, so it said it would remember things it
+/// didn't. A copy of MASTER.md with that part as shipped gets the new part; one the user changed is left alone.
+/// Jaimi's Thai name was written เจมี่ before; it is ไจ๋มิ (the user's own words around it stay).
+fn updated_prompt(old: &str) -> Option<String> {
+    let part = prompt_part(old)?;
+    if part.contains("ให้เรียกเครื่องมือ remember") {
+        let new = prompt_part(MASTER)?;
+        return Some(old.replacen(part, new, 1));
+    }
+    old.contains("เจมี่").then(|| old.replace("เจมี่", "ไจ๋มิ"))
+}
+
 fn prompt_part(master: &str) -> Option<&str> {
     let a = master.find("<!-- prompt:start -->")? + "<!-- prompt:start -->".len();
     let b = master[a..].find("<!-- prompt:end -->")? + a;
@@ -183,6 +200,28 @@ mod tests {
         let d = std::env::temp_dir().join(format!("jaimi-memory-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         d
+    }
+
+    /// A MASTER.md from an earlier version gets the new prompt part; the rest of it, and a user's own prompt, stay.
+    #[test]
+    fn old_prompt_is_updated() {
+        let dir = tmp_dir("old-prompt");
+        fs::create_dir_all(&dir).unwrap();
+        let old = "# my notes\n<!-- prompt:start -->\nx\nถ้าผู้ใช้บอกชอบหรือไม่ชอบอะไรชัด ๆ ให้เรียกเครื่องมือ remember\n<!-- prompt:end -->\nkept\n";
+        fs::write(dir.join("MASTER.md"), old).unwrap();
+        Memory::open(&dir).unwrap();
+        let now = fs::read_to_string(dir.join("MASTER.md")).unwrap();
+        assert!(now.starts_with("# my notes\n") && now.ends_with("kept\n"));
+        assert_eq!(prompt_part(&now), prompt_part(MASTER));
+        let own = "<!-- prompt:start -->\nmy own words\n<!-- prompt:end -->\n";
+        fs::write(dir.join("MASTER.md"), own).unwrap();
+        Memory::open(&dir).unwrap();
+        assert_eq!(fs::read_to_string(dir.join("MASTER.md")).unwrap(), own);
+        // the old Thai name, in the user's own words too
+        fs::write(dir.join("MASTER.md"), "<!-- prompt:start -->\nเจมี่ตอบสั้น ๆ\n<!-- prompt:end -->\n").unwrap();
+        Memory::open(&dir).unwrap();
+        assert!(fs::read_to_string(dir.join("MASTER.md")).unwrap().contains("ไจ๋มิตอบสั้น ๆ"));
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

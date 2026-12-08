@@ -5,3 +5,8 @@
 *.ico binary
 *.ttf binary
 *.jdict binary
+*.jpg binary
+*.mp4 binary
+*.jar binary
+# Windows batch files keep CRLF line endings
+*.bat text eol=crlf

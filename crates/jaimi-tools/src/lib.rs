@@ -23,6 +23,7 @@
 
 pub mod baht;
 pub mod calc;
+pub mod cards;
 pub mod clock;
 pub mod dates;
 pub mod design;
@@ -31,6 +32,7 @@ pub mod fun;
 pub mod health;
 pub mod money;
 pub mod num;
+pub mod skill;
 pub mod text;
 pub mod units;
 
@@ -52,6 +54,17 @@ impl Lang {
     }
 }
 
+/// What the user told Jaimi about themselves (its memory), for the tools that can use it. Everything is optional.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Known {
+    /// The service charge they usually add when splitting a bill, in percent.
+    pub service: Option<f64>,
+    /// When they usually wake up: (hour, minute).
+    pub wake: Option<(u8, u8)>,
+    /// What they are allergic to or don't eat, as English ids (`shrimp`, `pork`, `seafood`, `meat`, `spicy food`).
+    pub avoid: Vec<String>,
+}
+
 /// What a tool may need from the app.
 pub struct Ctx<'a> {
     pub lang: Lang,
@@ -61,6 +74,8 @@ pub struct Ctx<'a> {
     pub offset: i32,
     /// 64 fresh random bits per call, from the operating system (passwords and UUIDs need good ones).
     pub random: &'a mut dyn FnMut() -> u64,
+    /// What Jaimi remembers about the user.
+    pub known: &'a Known,
 }
 
 impl Ctx<'_> {
@@ -92,11 +107,28 @@ pub struct Answer {
     pub copy: String,
     /// A color to show next to the answer (the color tools), as 0xRRGGBB.
     pub swatch: Option<u32>,
+    /// The answer used something from [`Known`]: the app says so beside it.
+    pub remembered: bool,
+    /// The same sum as a skill, the main number typed each time ([`skill`] lines after the name line, with a
+    /// `check:` of this answer): the app offers to keep it.
+    pub recipe: Option<String>,
 }
 
 impl Answer {
     pub fn new(title: impl Into<String>, body: impl Into<String>, copy: impl Into<String>) -> Self {
-        Answer { title: title.into(), body: body.into(), copy: copy.into(), swatch: None }
+        Answer {
+            title: title.into(),
+            body: body.into(),
+            copy: copy.into(),
+            swatch: None,
+            remembered: false,
+            recipe: None,
+        }
+    }
+
+    pub(crate) fn with_recipe(mut self, recipe: String) -> Self {
+        self.recipe = Some(recipe);
+        self
     }
 }
 
@@ -127,7 +159,7 @@ impl<'a> Query<'a> {
 }
 
 /// Words that may open a request and mean nothing to the tools: the wake word and "please".
-const LEAD: &[&str] = &["นี่ เจมี่", "นี่เจมี่", "เจมี่", "hey jaimi", "jaimi", "ช่วย", "please"];
+const LEAD: &[&str] = &["นี่ ไจ๋มิ", "นี่ไจ๋มิ", "ไจ๋มิ", "ไจมิ", "นี่ เจมี่", "นี่เจมี่", "เจมี่", "hey jaimi", "jaimi", "ช่วย", "please"];
 /// Words that may close one: Thai polite particles, "please", a question mark.
 const TAIL: &[&str] = &["ครับ", "ค่ะ", "คะ", "นะ", "หน่อย", "ด้วย", "จ้า", "please", "?"];
 
@@ -210,6 +242,11 @@ pub(crate) mod testing {
 
     /// Run with a fixed clock (2026-12-05 10:00 in Bangkok) and a fixed random stream.
     pub fn ask(lang: Lang, input: &str) -> Option<Answer> {
+        ask_knowing(lang, input, &Known::default())
+    }
+
+    /// The same, with something remembered about the user.
+    pub fn ask_knowing(lang: Lang, input: &str, known: &Known) -> Option<Answer> {
         let mut seed = 0x9e37_79b9_7f4a_7c15u64;
         let mut random = move || {
             // splitmix64
@@ -219,7 +256,7 @@ pub(crate) mod testing {
             z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
             z ^ (z >> 31)
         };
-        let mut ctx = Ctx { lang, now: 1_796_439_600, offset: 7 * 3600, random: &mut random };
+        let mut ctx = Ctx { lang, now: 1_796_439_600, offset: 7 * 3600, random: &mut random, known };
         run(input, &mut ctx)
     }
 
@@ -252,6 +289,7 @@ mod tests {
     #[test]
     fn cleans_the_ends() {
         assert_eq!(clean("นี่ เจมี่ ๒๕ + ๑๗ หน่อยครับ"), "25 + 17");
+        assert_eq!(clean("นี่ไจ๋มิ 25 + 17 หน่อย"), "25 + 17");
         assert_eq!(clean("Please convert 5 KM?"), "convert 5 km");
         assert_eq!(clean("pleased to meet you"), "pleased to meet you");
         assert_eq!(Query::new("Hey Jaimi, snake Hello").raw, "snake Hello");

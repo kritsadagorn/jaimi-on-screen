@@ -1,0 +1,18 @@
+[package]
+name = "jaimi-phone"
+description = "Jaimi on a phone: the parser, tools, skills, lists, notes and reminders behind one text-in, JSON-out call for the Android app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+# cdylib: libjaimi_phone.so for the Android app; rlib: the tests
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jaimi-core = { path = "../jaimi-core" }
+jaimi-memory = { path = "../jaimi-memory" }
+jaimi-tools = { path = "../jaimi-tools" }

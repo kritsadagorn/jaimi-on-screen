@@ -10,7 +10,7 @@ pub(crate) enum Act {
     AskAi,
     Snooze,
     Dismiss,
-    VoiceSettings,
+    OwnVoices,
     OpenAtStartup,
     NotNow,
 }
@@ -23,7 +23,7 @@ impl Act {
             Act::AskAi => tr!("Ask AI"),
             Act::Snooze => tr!("Snooze 5 min"),
             Act::Dismiss => tr!("Got it"),
-            Act::VoiceSettings => tr!("Voice settings"),
+            Act::OwnVoices => tr!("Jaimi's voices"),
             Act::OpenAtStartup => tr!("Yes, open with Windows"),
             Act::NotNow => tr!("Not now"),
         }
@@ -35,7 +35,7 @@ impl Act {
             Act::Listen => "speak",
             Act::OpenPanel | Act::AskAi => "ask",
             Act::Snooze => "time",
-            Act::VoiceSettings => "gear",
+            Act::OwnVoices => "speak",
             Act::OpenAtStartup => "spark",
             Act::Dismiss | Act::NotNow => "",
         }
@@ -223,7 +223,11 @@ impl App {
                 }
                 self.player.borrow_mut().once("happy");
             }
-            (BubbleFor::NoVoice, 0) => os::open_voice_settings(),
+            (BubbleFor::NoVoice, 0) => {
+                self.close_bubble();
+                self.open_settings_tab(2);
+                return;
+            }
             (BubbleFor::Answer, 0) => self.open_panel(0),
             _ => {}
         }

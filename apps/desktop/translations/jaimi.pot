@@ -20,6 +20,10 @@ msgstr ""
 msgid "1 rai to sq wa"
 msgstr ""
 
+#: src/app/skills.rs
+msgid "1. As a formula. No AI needed:"
+msgstr ""
+
 #: ui/panel.slint
 msgid "100 f to c"
 msgstr ""
@@ -30,6 +34,10 @@ msgstr ""
 
 #: ui/panel.slint
 msgid "15% of 80"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "2. Several steps, one per line (Shift+Enter for a new line), the name first:"
 msgstr ""
 
 #: ui/panel.slint
@@ -44,8 +52,20 @@ msgstr ""
 msgid "3 cups to ml"
 msgstr ""
 
+#: src/app/skills.rs
+msgid "3. In your own words, with an example and its answer. AI writes it once:"
+msgstr ""
+
 #: ui/panel.slint
 msgid "5 ft to cm"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "A little louder."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "A little quieter."
 msgstr ""
 
 #: ui/panel.slint
@@ -53,15 +73,31 @@ msgid "A short chime when Jaimi opens"
 msgstr ""
 
 #: ui/panel.slint
-msgid "AI (with your own key)"
+msgid "AI"
+msgstr ""
+
+#: ui/panel.slint
+msgid "AI on this computer"
+msgstr ""
+
+#: ui/panel.slint
+msgid "AI on this computer (free, private)"
 msgstr ""
 
 #: ui/panel.slint
 msgid "API key"
 msgstr ""
 
-#: src/app/speech.rs
-msgid "Add one in Windows Settings / Time and language / Speech / Add voices."
+#: src/app/chat.rs
+msgid "Added to your {}: {}. {} on it now."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Already on your {}."
+msgstr ""
+
+#: ui/panel.slint
+msgid "An allergy, a birthday, what to call you. Each shows in the chat, ready to undo."
 msgstr ""
 
 #: ui/panel.slint
@@ -80,6 +116,50 @@ msgstr ""
 msgid "Ask Jaimi anything"
 msgstr ""
 
+#: src/snap.rs src/app/speech.rs
+msgid "Automatic"
+msgstr ""
+
+#: src/snap.rs src/app/local_ai.rs
+msgid "Best at Thai."
+msgstr ""
+
+#: ui/panel.slint
+msgid "Bright"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Calculators for your own work. Write the formula, or describe it and AI writes it once; after that Jaimi works it out exactly, offline. Paste one a friend shared into the chat to add it."
+msgstr ""
+
+#: ui/panel.slint
+msgid "Cancel"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Cancel all {} timers and reminders?"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Cancel them all"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Cancelled them all."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Cancelled: {}."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Check the numbers. If something is off, tell me, starting with \"fix\": fix the tax is on the amount before VAT"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Claude (your own key)"
+msgstr ""
+
 #: ui/panel.slint
 msgid "Code"
 msgstr ""
@@ -88,8 +168,16 @@ msgstr ""
 msgid "Come out of the edge"
 msgstr ""
 
-#: ui/panel.slint
+#: src/app/chat.rs ui/panel.slint
 msgid "Coming up"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Copied the recipe of {}. Send it to anyone: pasting it into Jaimi's chat adds the skill."
+msgstr ""
+
+#: ui/panel.slint
+msgid "Copy to share"
 msgstr ""
 
 #: src/app/panel.rs
@@ -105,14 +193,34 @@ msgid "Couldn't read the answer ({})"
 msgstr ""
 
 #: ui/panel.slint
+msgid "Cute"
+msgstr ""
+
+#: src/snap.rs src/app/own_voice.rs
+msgid "Cute voices that read Thai and English on this computer. A one-time download of {} MB."
+msgstr ""
+
+#: ui/panel.slint
 msgid "Define"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Delete"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Deleted the skill {}."
 msgstr ""
 
 #: ui/panel.slint
 msgid "Design"
 msgstr ""
 
-#: src/snap.rs
+#: ui/panel.slint
+msgid "Dictionary"
+msgstr ""
+
+#: src/snap.rs src/app/panel.rs
 msgid "Dictionary: {} (VOLUBILIS Thai-English, CC BY-SA 4.0)"
 msgstr ""
 
@@ -120,8 +228,52 @@ msgstr ""
 msgid "Do not disturb"
 msgstr ""
 
+#: src/app/known.rs
+msgid "Doesn't like: {}"
+msgstr ""
+
 #: src/snap.rs src/app/alarms.rs
 msgid "Don't forget"
+msgstr ""
+
+#: src/snap.rs src/app/known.rs
+msgid "Don't remember"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Done. I'll remind you a day before, every year. Next: {}, 09:00."
+msgstr ""
+
+#: src/app/local_ai.rs src/app/voice.rs ui/panel.slint
+msgid "Download"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Download Jaimi's voices below first"
+msgstr ""
+
+#: src/app/local_ai.rs
+msgid "Downloading the AI ({}). I'll say when it's ready."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Downloading the Thai speech model, {}%"
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Downloading the Thai speech model. I'll say when voice typing is ready."
+msgstr ""
+
+#: src/app/local_ai.rs
+msgid "Downloading {}, {}%"
+msgstr ""
+
+#: src/snap.rs src/app/speech.rs
+msgid "English inside Thai text is read with the English voice."
+msgstr ""
+
+#: ui/panel.slint
+msgid "English voice"
 msgstr ""
 
 #: ui/panel.slint
@@ -132,12 +284,20 @@ msgstr ""
 msgid "Everyday tools"
 msgstr ""
 
+#: ui/panel.slint
+msgid "Faster"
+msgstr ""
+
 #: src/app/dial.rs src/app/events.rs
 msgid "Fix keyboard language"
 msgstr ""
 
 #: src/snap.rs src/app/panel.rs
 msgid "Fix text typed with the wrong keyboard language"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "For example, {}:"
 msgstr ""
 
 #: ui/panel.slint
@@ -152,12 +312,48 @@ msgstr ""
 msgid "Forgot {}."
 msgstr ""
 
+#: src/app/local_ai.rs
+msgid "Free, private and offline after a one-time download of {}."
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "Friday"
+msgstr ""
+
 #: ui/panel.slint
 msgid "General"
 msgstr ""
 
+#: src/app/ai.rs
+msgid "Get it from Microsoft"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "Getting Jaimi's voices ready, {}%"
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Getting voice typing ready, {}%"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Good afternoon, {}. How can I help?"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Good evening, {}. How can I help?"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Good morning, {}. How can I help?"
+msgstr ""
+
 #: src/app/bubble.rs
 msgid "Got it"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Got it. Pause and I'll write it down"
 msgstr ""
 
 #: src/app/chat.rs
@@ -176,32 +372,100 @@ msgstr ""
 msgid "Hide Jaimi (the tray icon brings it back)"
 msgstr ""
 
-#: ui/panel.slint
+#: src/app/known.rs ui/panel.slint
 msgid "How can I help?"
+msgstr ""
+
+#: ui/panel.slint
+msgid "How skills work"
 msgstr ""
 
 #: src/app/ai.rs
 msgid "I can't help with that one."
 msgstr ""
 
+#: src/app/voice.rs
+msgid "I can't open a microphone. Is one plugged in and turned on?"
+msgstr ""
+
 #: src/app/chat.rs
+msgid "I can't press media keys on this computer."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "I couldn't find a reminder about {}."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "I couldn't get the skill right ({}). Try describing it step by step, with an example and its answer."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "I couldn't make out any words. Try again a little closer to the microphone."
+msgstr ""
+
+#: src/app/chat.rs src/app/known.rs
 msgid "I couldn't open the memory folder."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "I couldn't save it in {}."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "I didn't catch when. Try: remind me to call mom at 6pm, tomorrow at 9am, or in 30 minutes."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "I didn't hear anything. Press the microphone and speak."
+msgstr ""
+
+#: src/app/known.rs
+msgid "I don't eat pork"
+msgstr ""
+
+#: src/app/known.rs
+msgid "I live in Chiang Mai"
+msgstr ""
+
+#: src/app/known.rs
+msgid "I usually wake up at 6:30"
+msgstr ""
+
+#: src/app/known.rs
+msgid "I work as a nurse"
 msgstr ""
 
 #: src/app/chat.rs
 msgid "I'd rather not remember that: it has a phone number, an email or a link in it."
 msgstr ""
 
-#: src/app/chat.rs
-msgid "I'll remind you \"{}\" at {}."
+#: src/snap.rs src/app/known.rs
+msgid "I'll remember: {}."
 msgstr ""
 
 #: src/app/chat.rs
-msgid "I'll remind you \"{}\" tomorrow at {}."
+msgid "I'll remind you \"{}\" {}."
 msgstr ""
 
 #: src/snap.rs src/app/intro.rs
 msgid "I'll wait at the edge of your screen. Point at me for shortcuts, click me to ask. Open me when Windows starts?"
+msgstr ""
+
+#: src/app/known.rs
+msgid "I'm allergic to shrimp"
+msgstr ""
+
+#: src/app/known.rs
+msgid "In {} days."
+msgstr ""
+
+#: src/app/known.rs
+msgid "It's today!"
+msgstr ""
+
+#: src/app/known.rs
+msgid "It's tomorrow."
 msgstr ""
 
 #: src/main.rs
@@ -212,12 +476,56 @@ msgstr ""
 msgid "Jaimi keeps running in the background, in the tray by the clock, and uses almost nothing while idle."
 msgstr ""
 
+#: src/app/speech.rs
+msgid "Jaimi reads aloud with its own voices, Thai and English. They're a one-time download (about 57 MB)."
+msgstr ""
+
+#: src/snap.rs src/app/speech.rs
+msgid "Jaimi reads aloud with its own voices, a one-time download below."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Jaimi shows a test run first; save it and it works offline. To share one, press copy next to it on the Everyday tools page: pasting that text into anyone's Jaimi adds it."
+msgstr ""
+
 #: src/snap.rs src/app/panel.rs
 msgid "Jaimi {}, open source"
 msgstr ""
 
 #: src/app/events.rs ui/panel.slint
 msgid "Jaimi's color"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own voice didn't start: {}"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own voice is ready"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own voice needs the Microsoft Visual C++ runtime: {}"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Jaimi's own voices"
+msgstr ""
+
+#: src/app/bubble.rs
+msgid "Jaimi's voices"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "Jaimi's voices didn't finish downloading: {}"
+msgstr ""
+
+#: src/snap.rs src/app/chat.rs
+msgid "Keep as a skill"
 msgstr ""
 
 #: ui/panel.slint
@@ -242,8 +550,20 @@ msgstr ""
 msgid "Lemon"
 msgstr ""
 
+#: src/app/local_ai.rs
+msgid "Lighter and quicker."
+msgstr ""
+
+#: src/app/local_ai.rs
+msgid "Lightest, for older computers."
+msgstr ""
+
 #: ui/panel.slint
 msgid "Likes and dislikes"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Likes: {}"
 msgstr ""
 
 #: src/app/mod.rs
@@ -254,20 +574,56 @@ msgstr ""
 msgid "Listen"
 msgstr ""
 
+#: ui/panel.slint
+msgid "Listening, speak now"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Look"
+msgstr ""
+
 #: src/snap.rs src/app/dial.rs src/app/events.rs src/app/panel.rs
 msgid "Look up the selected word"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Make a new skill"
+msgstr ""
+
+#: src/app/ai.rs
+msgid "Make it a skill"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Making a skill"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Making a skill from a description needs AI once (after that it works offline). Without AI, write it as a formula: make a skill: shipping = weight × 20 + 30. Or turn on AI in Settings, or paste a skill someone shared."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Matches your example."
 msgstr ""
 
 #: src/app/events.rs ui/panel.slint
 msgid "Memory"
 msgstr ""
 
-#: src/app/chat.rs
+#: src/app/chat.rs src/app/known.rs
 msgid "Memory is full (32 things). Delete some old ones on the Memory page first."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Microphone settings"
 msgstr ""
 
 #: src/app/mod.rs
 msgid "Mint"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Model"
 msgstr ""
 
 #: src/snap.rs src/app/panel.rs
@@ -278,12 +634,32 @@ msgstr ""
 msgid "Model, like gpt-4o-mini or llama3.2"
 msgstr ""
 
-#: src/app/ai.rs
-msgid "No API key yet."
+#: src/app/alarms.rs
+msgid "Monday"
 msgstr ""
 
-#: src/app/speech.rs
-msgid "No Thai voice yet"
+#: src/app/dial.rs ui/panel.slint
+msgid "My skills"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Natural"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "New skill: {}"
+msgstr ""
+
+#: ui/stage.slint
+msgid "Next track"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Next track."
+msgstr ""
+
+#: src/app/ai.rs
+msgid "No API key yet."
 msgstr ""
 
 #: src/app/words.rs
@@ -298,6 +674,10 @@ msgstr ""
 msgid "No dictionary yet"
 msgstr ""
 
+#: src/app/skills.rs
+msgid "No example to check it against: look the numbers over."
+msgstr ""
+
 #: src/app/panel.rs
 msgid "No key yet (a model on this computer, like Ollama, needs none)."
 msgstr ""
@@ -306,12 +686,28 @@ msgstr ""
 msgid "No key yet."
 msgstr ""
 
+#: src/app/skills.rs
+msgid "No skills yet. Make one: make a skill: how you work it out, with an example."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "No timer is running."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "No timers or reminders right now."
+msgstr ""
+
 #: src/app/speech.rs
 msgid "No voice yet"
 msgstr ""
 
-#: src/app/panel.rs
+#: src/snap.rs src/app/panel.rs
 msgid "Nobody. Everything runs on this computer."
+msgstr ""
+
+#: ui/panel.slint
+msgid "Normal"
 msgstr ""
 
 #: src/app/words.rs
@@ -338,8 +734,16 @@ msgstr ""
 msgid "Nothing about {} in memory."
 msgstr ""
 
+#: src/app/known.rs
+msgid "Nothing about {} yet."
+msgstr ""
+
 #: ui/panel.slint
 msgid "Nothing yet"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Nothing yet."
 msgstr ""
 
 #: ui/panel.slint
@@ -351,6 +755,10 @@ msgid "Nothing yet. Try: remind me to stretch at 4pm"
 msgstr ""
 
 #: ui/panel.slint
+msgid "Notice what I say about myself"
+msgstr ""
+
+#: ui/panel.slint
 msgid "Off"
 msgstr ""
 
@@ -358,12 +766,20 @@ msgstr ""
 msgid "Office"
 msgstr ""
 
-#: src/app/ai.rs
+#: src/app/known.rs
+msgid "Okay, forgotten."
+msgstr ""
+
+#: src/app/ai.rs src/app/skills.rs
 msgid "One moment, still answering the last one."
 msgstr ""
 
 #: ui/panel.slint
 msgid "Only fav.txt and note.txt"
+msgstr ""
+
+#: src/snap.rs src/app/known.rs
+msgid "Only on this computer. The Memory page has everything."
 msgstr ""
 
 #: ui/panel.slint
@@ -379,11 +795,15 @@ msgid "Open when Windows starts"
 msgstr ""
 
 #: ui/panel.slint
-msgid "OpenAI and others"
+msgid "OpenAI or similar (your own key)"
 msgstr ""
 
 #: src/app/mod.rs
 msgid "Other"
+msgstr ""
+
+#: ui/stage.slint
+msgid "Pause"
 msgstr ""
 
 #: ui/panel.slint
@@ -394,8 +814,28 @@ msgstr ""
 msgid "Pink"
 msgstr ""
 
+#: ui/stage.slint
+msgid "Play"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Play or pause."
+msgstr ""
+
 #: ui/panel.slint
 msgid "Press again to confirm"
+msgstr ""
+
+#: ui/stage.slint
+msgid "Previous track"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Previous track."
+msgstr ""
+
+#: ui/panel.slint
+msgid "Privacy and about"
 msgstr ""
 
 #: src/app/words.rs
@@ -419,7 +859,23 @@ msgid "Read the selection aloud"
 msgstr ""
 
 #: ui/panel.slint
+msgid "Reading aloud"
+msgstr ""
+
+#: src/snap.rs src/app/local_ai.rs
+msgid "Ready. Answers are written on this computer; nothing you ask leaves it. Small AIs can get facts wrong, so check what matters."
+msgstr ""
+
+#: src/snap.rs src/app/own_voice.rs
+msgid "Ready. The sound is made on this computer; nothing is sent anywhere."
+msgstr ""
+
+#: ui/panel.slint
 msgid "Remind"
+msgstr ""
+
+#: src/snap.rs src/app/known.rs
+msgid "Remind me every year"
 msgstr ""
 
 #: src/app/events.rs ui/panel.slint
@@ -427,7 +883,23 @@ msgid "Reminders and notes"
 msgstr ""
 
 #: ui/panel.slint
+msgid "Remove"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "Saturday"
+msgstr ""
+
+#: ui/panel.slint
 msgid "Save"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Save this skill"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Saved. Type {} any time; it works offline. It's on the Everyday tools page too."
 msgstr ""
 
 #: src/app/words.rs
@@ -450,8 +922,12 @@ msgstr ""
 msgid "Send memory with AI questions"
 msgstr ""
 
-#: src/app/ai.rs src/app/events.rs ui/panel.slint
+#: src/app/ai.rs src/app/dial.rs src/app/events.rs src/app/skills.rs ui/panel.slint
 msgid "Settings"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Shopping list"
 msgstr ""
 
 #: ui/panel.slint
@@ -462,8 +938,16 @@ msgstr ""
 msgid "Show Jaimi"
 msgstr ""
 
+#: ui/panel.slint
+msgid "Show what's playing"
+msgstr ""
+
 #: src/app/mod.rs
 msgid "Sky"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Slower"
 msgstr ""
 
 #: ui/panel.slint
@@ -474,8 +958,32 @@ msgstr ""
 msgid "Snooze 5 min"
 msgstr ""
 
+#: src/app/chat.rs
+msgid "Sound on or off."
+msgstr ""
+
+#: src/app/dial.rs src/app/events.rs
+msgid "Speak instead of typing"
+msgstr ""
+
+#: src/snap.rs src/app/voice.rs
+msgid "Speak instead of typing (Thai for now). Needs a one-time download of {} MB; then it works offline."
+msgstr ""
+
+#: src/snap.rs src/app/panel.rs
+msgid "Speak instead of typing (again to stop)"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Speed"
+msgstr ""
+
 #: ui/panel.slint
 msgid "Startup sound"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Still up, {}? How can I help?"
 msgstr ""
 
 #: src/app/mod.rs
@@ -486,16 +994,80 @@ msgstr ""
 msgid "Study"
 msgstr ""
 
+#: src/app/alarms.rs
+msgid "Sunday"
+msgstr ""
+
 #: src/app/dial.rs
 msgid "Take a note"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Tell me things about yourself as we talk, like: I'm allergic to shrimp, or my birthday is 3 March. I'll keep them on this computer."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Thai is ready. Speech is turned into text on this computer; nothing you say is kept or sent."
+msgstr ""
+
+#: ui/panel.slint
+msgid "Thai voice"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "That doesn't match your example: {}"
 msgstr ""
 
 #: src/app/words.rs
 msgid "That looks right already."
 msgstr ""
 
-#: src/app/alarms.rs
+#: src/app/skills.rs
+msgid "That name doesn't work: {}"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "That one is already saved."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "That skill has a mistake in it: {}"
+msgstr ""
+
+#: src/app/alarms.rs src/app/known.rs
 msgid "That's a lot already (50). Cancel some on the Reminders and notes page first."
+msgstr ""
+
+#: src/app/known.rs
+msgid "That's what you asked me to call you."
+msgstr ""
+
+#: src/app/local_ai.rs
+msgid "The AI didn't finish downloading: {}"
+msgstr ""
+
+#: src/app/local_ai.rs
+msgid "The AI is ready"
+msgstr ""
+
+#: src/app/local_ai.rs
+msgid "The AI is ready. Ask me anything; it all stays on this computer."
+msgstr ""
+
+#: src/app/local_ai.rs
+msgid "The AI is still downloading ({}%). I'll say when it's ready."
+msgstr ""
+
+#: src/app/ai.rs
+msgid "The AI needs the Microsoft Visual C++ Redistributable (x64), which this computer doesn't have yet. Install it once, then ask again."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "The AI on this computer couldn't get it right ({}). Claude or OpenAI write skills much better (Settings, AI). Or write the steps yourself, one per line: make a skill: work tax, then lines like before VAT = amount / 1.07"
+msgstr ""
+
+#: src/app/ai.rs
+msgid "The AI on this computer didn't start: {}"
 msgstr ""
 
 #: src/app/ai.rs
@@ -506,12 +1078,40 @@ msgstr ""
 msgid "The API key wasn't accepted. Check it in Settings."
 msgstr ""
 
+#: src/app/skills.rs
+msgid "The full guide"
+msgstr ""
+
+#: src/app/voice.rs
+msgid "The microphone gave me only silence. Check that Windows lets apps use it."
+msgstr ""
+
 #: ui/panel.slint
-msgid "Things you asked me to remember"
+msgid "The song and who sings it from Spotify, YouTube and other players, with play, pause, next and previous under Jaimi. Jaimi puts on headphones while music plays."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "The speech model didn't finish downloading: {}"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Things you told me"
 msgstr ""
 
 #: src/app/ai.rs
-msgid "This one needs AI. Add your own API key in Settings. Without one, the dictionary, timers, reminders, notes and everyday tools still work."
+msgid "This one needs AI. Turn on the free AI on this computer in Settings, or add your own API key. Without AI, the dictionary, timers, reminders, notes and everyday tools still work."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Three ways to make one:"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "Thursday"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Tick things off on the Reminders and notes page."
 msgstr ""
 
 #: src/app/alarms.rs src/app/chat.rs
@@ -526,6 +1126,10 @@ msgstr ""
 msgid "Timer set for {}. It ends at {}."
 msgstr ""
 
+#: src/app/chat.rs
+msgid "Timer {}: {} left, ends at {}"
+msgstr ""
+
 #: src/snap.rs src/app/panel.rs
 msgid "Timer, {}"
 msgstr ""
@@ -534,12 +1138,40 @@ msgstr ""
 msgid "Timers and reminders"
 msgstr ""
 
+#: src/app/local_ai.rs
+msgid "To answer this on your computer, I need the AI once: {}, {}. After that it works offline and nothing you ask leaves this computer."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "To speak instead of typing, I need a Thai speech model once: {} MB. It runs on this computer; nothing you say leaves it."
+msgstr ""
+
+#: ui/panel.slint
+msgid "To-do"
+msgstr ""
+
+#: src/app/known.rs
+msgid "Tomorrow: {} ({})"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Tone"
+msgstr ""
+
 #: src/app/ai.rs
 msgid "Too many requests, or out of credit. Try again in a little while."
 msgstr ""
 
+#: src/app/chat.rs
+msgid "Took {} off your {}."
+msgstr ""
+
 #: ui/panel.slint
 msgid "Tools"
+msgstr ""
+
+#: src/app/dial.rs
+msgid "Tuck Jaimi into the edge"
 msgstr ""
 
 #: src/app/events.rs
@@ -550,28 +1182,104 @@ msgstr ""
 msgid "Tuck into the screen edge when idle"
 msgstr ""
 
+#: src/app/alarms.rs
+msgid "Tuesday"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Type it like: {}"
+msgstr ""
+
 #: src/snap.rs src/app/mod.rs
 msgid "VOLUBILIS by Belisan (CC BY-SA 4.0)"
 msgstr ""
 
 #: ui/panel.slint
-msgid "Voice and dictionary"
-msgstr ""
-
-#: src/app/bubble.rs
-msgid "Voice settings"
+msgid "Voice"
 msgstr ""
 
 #: ui/panel.slint
-msgid "Voices"
+msgid "Voice typing"
 msgstr ""
 
-#: src/snap.rs src/app/panel.rs
-msgid "Voices: Thai {}, English {}"
+#: src/app/voice.rs
+msgid "Voice typing didn't work: {}"
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Voice typing is ready"
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Voice typing is ready. Press the microphone, speak, and I'll write it down."
+msgstr ""
+
+#: src/app/voice.rs
+msgid "Voice typing is still downloading ({}%). I'll say when it's ready."
+msgstr ""
+
+#: ui/stage.slint
+msgid "Volume {}%"
+msgstr ""
+
+#: src/app/ai.rs
+msgid "Waking up the AI on this computer. The first answer takes a little longer."
+msgstr ""
+
+#: src/snap.rs src/app/known.rs
+msgid "Want me to remind you a day before, every year?"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "Wednesday"
+msgstr ""
+
+#: src/app/known.rs
+msgid "What I remember"
+msgstr ""
+
+#: src/app/dial.rs
+msgid "What Jaimi remembers"
 msgstr ""
 
 #: src/app/bubble.rs src/app/words.rs
 msgid "What does \"{}\" mean?"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "What should I call it? Type a short name, like work tax. Then type the name and the amount any time: work tax 5000"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "What should I remind you about, and when? Like: remind me to call mom at 6pm"
+msgstr ""
+
+#: src/app/known.rs
+msgid "What you don't eat or are allergic to."
+msgstr ""
+
+#: src/app/known.rs
+msgid "What you told me you do."
+msgstr ""
+
+#: src/app/known.rs
+msgid "What you told me you're allergic to."
+msgstr ""
+
+#: src/app/chat.rs
+msgid "When should I remind you to {}? Say a time, like 8pm, tomorrow 9am, or in 30 minutes."
+msgstr ""
+
+#: src/app/known.rs
+msgid "When you usually wake up."
+msgstr ""
+
+#: src/app/known.rs
+msgid "Where you told me you live."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Which skill? Your skills are on the Everyday tools page."
 msgstr ""
 
 #: ui/panel.slint
@@ -579,15 +1287,79 @@ msgid "Who Jaimi talks to"
 msgstr ""
 
 #: ui/panel.slint
+msgid "Who answers"
+msgstr ""
+
+#: src/snap.rs src/app/chat.rs
+msgid "With what you told me"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Without AI, the dictionary, timers, reminders, notes and everyday tools still work."
+msgstr ""
+
+#: ui/panel.slint
 msgid "Words looked up: {}"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Words the formula uses become the numbers you type: shipping 3"
 msgstr ""
 
 #: ui/panel.slint
 msgid "Writing"
 msgstr ""
 
+#: ui/panel.slint
+msgid "Writing down what you said"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Writing the skill and checking it. The AI on this computer takes a minute or two for this."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Writing the skill and checking it..."
+msgstr ""
+
 #: src/app/bubble.rs
 msgid "Yes, open with Windows"
+msgstr ""
+
+#: src/app/known.rs
+msgid "You haven't told me yet. Just say it, like: {}"
+msgstr ""
+
+#: ui/panel.slint
+msgid "Your own key"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Your shopping list is empty. Try: add milk to my shopping list"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Your skill: {}"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "Your skills:"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "Your to-do list is empty. Try: add call the bank to my to-do list"
+msgstr ""
+
+#: ui/panel.slint
+msgid "a formula, or in your own words"
+msgstr ""
+
+#: src/app/known.rs
+msgid "allergic to {}"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "at {}"
 msgstr ""
 
 #: ui/panel.slint
@@ -596,6 +1368,14 @@ msgstr ""
 
 #: ui/panel.slint
 msgid "bmi 170 65"
+msgstr ""
+
+#: src/app/known.rs
+msgid "call me Sam"
+msgstr ""
+
+#: src/app/known.rs
+msgid "call you {}"
 msgstr ""
 
 #: ui/panel.slint
@@ -626,8 +1406,48 @@ msgstr ""
 msgid "define {}"
 msgstr ""
 
+#: src/snap.rs src/app/alarms.rs
+msgid "every day"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "every day at {}"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "every year"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "every year on {}"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "every {}"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "every {} at {}"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "every {}, daytime"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "every {}, from 07:00 to 22:00"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "female"
+msgstr ""
+
 #: ui/panel.slint
 msgid "flip a coin"
+msgstr ""
+
+#: ui/panel.slint
+msgid "how to make a skill"
 msgstr ""
 
 #: ui/panel.slint
@@ -642,20 +1462,64 @@ msgstr ""
 msgid "loan 500,000 5% 5 years"
 msgstr ""
 
-#: src/snap.rs src/app/panel.rs
-msgid "not yet"
+#: ui/panel.slint
+msgid "make a skill: "
+msgstr ""
+
+#: src/app/skills.rs
+msgid "make a skill: commission is 15% of the premium, 20% for health, minus 3% tax. e.g. 10000 health = 1940"
+msgstr ""
+
+#: src/app/skills.rs
+msgid "make a skill: shipping = weight × 20 + 30"
+msgstr ""
+
+#: src/app/skills.rs
+msgid ""
+"make a skill: work tax\n"
+"before VAT = amount / 1.07\n"
+"tax 3% = before VAT × 3%\n"
+"pay = amount - tax 3%"
+msgstr ""
+
+#: src/app/own_voice.rs
+msgid "male"
+msgstr ""
+
+#: src/app/known.rs
+msgid "my mom's birthday is 12 August"
+msgstr ""
+
+#: src/app/known.rs
+msgid "my partner's name is Mint"
 msgstr ""
 
 #: src/app/dial.rs ui/panel.slint
 msgid "note: "
 msgstr ""
 
+#: src/app/alarms.rs
+msgid "on {} at {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "our anniversary is 3 March"
+msgstr ""
+
 #: ui/panel.slint
 msgid "remind me to "
 msgstr ""
 
+#: src/snap.rs
+msgid "remind me to call the dentist about moving my appointment to next Friday afternoon, and to bring the insurance card and the old x-ray"
+msgstr ""
+
 #: ui/panel.slint
 msgid "save 1,000 a month 3% 5 years"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "shopping list"
 msgstr ""
 
 #: ui/panel.slint
@@ -667,11 +1531,23 @@ msgid "split 1,200 by 4"
 msgstr ""
 
 #: ui/panel.slint
+msgid "three ways, with examples"
+msgstr ""
+
+#: ui/panel.slint
 msgid "time in Tokyo"
 msgstr ""
 
 #: ui/panel.slint
 msgid "timer "
+msgstr ""
+
+#: src/app/chat.rs
+msgid "to-do list"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "tomorrow at {}"
 msgstr ""
 
 #: ui/panel.slint
@@ -690,20 +1566,96 @@ msgstr ""
 msgid "what should I eat"
 msgstr ""
 
-#: src/snap.rs src/app/panel.rs
-msgid "yes"
+#: src/app/known.rs
+msgid "you don't eat {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "you don't like {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "you like {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "you live in {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "you made Jaimi"
+msgstr ""
+
+#: src/app/known.rs
+msgid "you usually pay {} service"
+msgstr ""
+
+#: src/app/known.rs
+msgid "you usually wake up at {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "you work as {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "your anniversary"
+msgstr ""
+
+#: src/app/known.rs
+msgid "your anniversary is {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "your birthday"
+msgstr ""
+
+#: src/app/known.rs
+msgid "your birthday is {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "your wedding anniversary"
+msgstr ""
+
+#: src/app/known.rs
+msgid "your wedding anniversary is {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "your {} is {}"
 msgstr ""
 
 #: src/app/alarms.rs
 msgid "{} ({} min late)"
 msgstr ""
 
+#: src/app/known.rs
+msgid "{} doesn't eat {}"
+msgstr ""
+
+#: src/app/known.rs
+msgid "{} doesn't like {}"
+msgstr ""
+
 #: src/app/mod.rs
 msgid "{} hr"
 msgstr ""
 
+#: src/app/known.rs
+msgid "{} is allergic to {}"
+msgstr ""
+
 #: src/app/alarms.rs
 msgid "{} is over"
+msgstr ""
+
+#: src/app/chat.rs
+msgid "{} isn't on your {}."
+msgstr ""
+
+#: src/app/known.rs
+msgid "{} likes {}"
 msgstr ""
 
 #: src/snap.rs src/app/mod.rs ui/panel.slint
@@ -714,6 +1666,22 @@ msgstr ""
 msgid "{} sec"
 msgstr ""
 
-#: src/snap.rs src/app/panel.rs
+#: src/app/known.rs
+msgid "{}'s birthday"
+msgstr ""
+
+#: src/app/known.rs
+msgid "{}'s birthday is {}"
+msgstr ""
+
+#: src/app/alarms.rs
+msgid "{}, don't forget"
+msgstr ""
+
+#: src/app/panel.rs
 msgid "{}, only when you ask the AI, and to sum up memory after the panel closes."
+msgstr ""
+
+#: src/app/skills.rs
+msgid "{}: type it with the numbers, like: {}"
 msgstr ""

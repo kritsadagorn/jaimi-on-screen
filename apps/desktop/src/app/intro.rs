@@ -12,7 +12,7 @@ const STEP: Duration = Duration::from_millis(24);
 /// `rgba` (an `n` x `n` sprite) with only the pixels of the first `level` dither steps (0 = none, 16 = all).
 pub(crate) fn dither(rgba: &[u8], n: usize, level: u8) -> Vec<u8> {
     let mut out = rgba.to_vec();
-    for (i, px) in out.chunks_exact_mut(4).enumerate() {
+    for (i, px) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let (x, y) = (i % n, i / n);
         if BAYER[y % 4][x % 4] >= level {
             px[3] = 0;

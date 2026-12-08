@@ -4,14 +4,14 @@
 //! `JAIMI_LANG=th` draws the Thai interface, `JAIMI_LIGHT=1` the light look, `JAIMI_SNAP_SCALE=1.5` a scaled
 //! display.
 
-use crate::app::{Act, DEFAULT_DIAL, dial_icon, dial_label, dither};
+use crate::app::{Act, DEFAULT_DIAL, answer_parts, dial_rows, dither};
 use crate::geo::{self, Edge, Metrics};
 use crate::i18n::{self, Lang};
 use crate::icons;
 use crate::os::Rect;
 use crate::sprite::{self, Atlas};
 use crate::tr;
-use crate::{AlarmRow, Bubble, ChatLine, DialItem, NoteRow, Panel, Stage, ThemeDot, Zen};
+use crate::{AlarmRow, Bubble, ChatLine, NoteRow, Panel, Stage, ThemeDot, Zen};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
@@ -26,7 +26,7 @@ thread_local! {
     static LAST: RefCell<Option<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(None) };
 }
 
-struct Headless;
+pub(crate) struct Headless;
 
 impl Platform for Headless {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
@@ -237,27 +237,25 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         scr.save(&dir.join("stage-hello.png"))?;
     }
 
-    // the dial: in the open, and in a corner, with the pointer on a button
+    // the dial: in the open, and in a corner, with the pointer on a button; and turned by the wheel
     let (dw, dh) = (560, 440);
     let dwa = Rect { left: 0, top: 30, right: dw as i32, bottom: dh as i32 };
-    for (name, c, hot) in [
-        ("stage-dial", (dw as i32 / 2, dh as i32 / 2 + 15), 3usize),
-        ("stage-dial-corner", (dw as i32 - s / 2 - 14, dh as i32 - s / 2 - 14), 2),
+    for (name, c, hot, scroll) in [
+        ("stage-dial", (dw as i32 / 2, dh as i32 / 2 + 15), 3usize, 0),
+        ("stage-dial-corner", (dw as i32 - s / 2 - 14, dh as i32 - s / 2 - 14), 2, 0),
+        // the name of the button at a fan's end by an edge and in a corner: kept on the screen
+        ("stage-dial-left-tools", (s / 2 + 14, dh as i32 / 2 + 15), 6, 0),
+        ("stage-dial-corner-tools", (dw as i32 - s / 2 - 14, dh as i32 - s / 2 - 14), 4, 0),
+        // turned three notches: memory, settings and tucking in have come round
+        ("stage-dial-turned", (dw as i32 / 2, dh as i32 / 2 + 15), 9, 3),
     ] {
         let st = Stage::new()?;
         icons::install!(st);
         theme(st.global::<Zen>());
         st.show()?;
         let d = geo::dial(c, dwa, m, DEFAULT_DIAL.len());
-        let items: Vec<DialItem> = DEFAULT_DIAL
-            .iter()
-            .zip(d.items.iter())
-            .map(|(f, (dx, dy))| {
-                let id = dial_icon(f);
-                DialItem { id: id.into(), label: dial_label(id).into(), dx: *dx, dy: *dy }
-            })
-            .collect();
-        st.set_items(ModelRc::new(VecModel::from(items)));
+        let slots = d.slots(scroll);
+        st.set_items(ModelRc::new(VecModel::from(dial_rows(&DEFAULT_DIAL, &slots))));
         st.set_ring(d.radius);
         st.set_ring_from(d.from);
         st.set_ring_span(d.span);
@@ -266,13 +264,15 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         st.set_outline(image(&icons::outline(&px, n as usize), n));
         let sprite = (c.0 - s / 2, c.1 - s / 2);
         place(&st, d.win, sprite, m);
+        let (l, t, r, b) = geo::visible(d.win, dwa);
+        crate::app::set_seen(&st, (l, t, r, b));
         st.set_lit(true);
         st.set_dial_open(true);
         let (w, h) = ((d.win.right - d.win.left) as f32, (d.win.bottom - d.win.top) as f32);
         let _ = grab(1.0, w, h);
         settle();
         // the pointer on one button: it grows and shows its name
-        let (bx, by) = d.items[hot];
+        let (bx, by) = (slots[hot].dx, slots[hot].dy);
         let at = LogicalPosition::new(c.0 as f32 + bx - d.win.left as f32, c.1 as f32 + by - d.win.top as f32);
         let win = LAST.with(|l| l.borrow().clone()).expect("a window");
         win.dispatch_event(WindowEvent::PointerMoved { position: at });
@@ -283,6 +283,73 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         scr.over(&p, (d.win.left, d.win.top));
         scr.save(&dir.join(format!("{name}.png")))?;
         let _ = PointerEventButton::Left;
+    }
+
+    // music: an arc outside the dial's, under a whole ring (a made-up cover), by an edge, and in a corner (no cover,
+    // paused)
+    let (dw, dh) = (560, 560);
+    let dwa = Rect { left: 0, top: 30, right: dw as i32, bottom: dh as i32 };
+    for (name, c, cover, playing) in [
+        ("stage-dial-music", (dw as i32 / 2, 220), true, true),
+        ("stage-dial-music-edge", (dw as i32 - s / 2 - 14, dh as i32 / 2), true, true),
+        ("stage-dial-music-corner", (dw as i32 - s / 2 - 14, dh as i32 - s / 2 - 14), false, false),
+    ] {
+        let st = Stage::new()?;
+        icons::install!(st);
+        theme(st.global::<Zen>());
+        st.show()?;
+        let d = geo::dial(c, dwa, m, DEFAULT_DIAL.len());
+        st.set_items(ModelRc::new(VecModel::from(dial_rows(&DEFAULT_DIAL, &d.slots(0)))));
+        st.set_ring(d.radius);
+        st.set_ring_from(d.from);
+        st.set_ring_span(d.span);
+        let px = turned("music", 0);
+        st.set_frame(image(&px, n));
+        st.set_outline(image(&icons::outline(&px, n as usize), n));
+        let arc = geo::music_arc(c, &d, dwa, m);
+        let win = geo::union(d.win, arc.bounds);
+        let sprite = (c.0 - s / 2, c.1 - s / 2);
+        place(&st, win, sprite, m);
+        let (l, t, r, b) = geo::visible(win, dwa);
+        crate::app::set_seen(&st, (l, t, r, b));
+        st.set_music_dir(arc.dir);
+        st.set_music_step(arc.step);
+        st.set_music_ring(arc.radius);
+        st.set_song(if cover { "ลาลาลอย".into() } else { "Lofi beats to relax and study to".into() });
+        st.set_singer(if cover { "The TOYS · Spotify".into() } else { "Chrome".into() });
+        st.set_song_playing(playing);
+        // by the edge: the wheel has just turned the volume to 62 %
+        st.set_volume(0.62);
+        st.set_volume_shown(name == "stage-dial-music-edge");
+        if cover {
+            // a soft two-color square in place of a real cover
+            let k = crate::os::COVER as usize;
+            let mut px = vec![0u8; k * k * 4];
+            for y in 0..k {
+                for x in 0..k {
+                    let t = (x + y) as f32 / (2 * k) as f32;
+                    let mix = |a: f32, b: f32| (a + (b - a) * t) as u8;
+                    px[(y * k + x) * 4..][..4].copy_from_slice(&[
+                        mix(246.0, 120.0),
+                        mix(190.0, 150.0),
+                        mix(120.0, 210.0),
+                        255,
+                    ]);
+                }
+            }
+            st.set_song_cover(image(&crate::app::music::pixel_cover(&px), crate::app::music::ART));
+            st.set_has_cover(true);
+        }
+        st.set_lit(true);
+        st.set_dial_open(true);
+        st.set_card_open(true);
+        let (w, h) = ((win.right - win.left) as f32, (win.bottom - win.top) as f32);
+        let _ = grab(1.0, w, h);
+        settle();
+        let p = grab(1.0, w, h);
+        let mut scr = screen(dw, dh, dwa);
+        scr.over(&p, (win.left, win.top));
+        scr.save(&dir.join(format!("{name}.png")))?;
     }
 
     let bubble = Bubble::new()?;
@@ -399,6 +466,7 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
             now: 1_796_439_600,
             offset: 25_200,
             random: &mut random,
+            known: &jaimi_tools::Known::default(),
         };
         let a = jaimi_tools::run(q, &mut ctx).unwrap_or_else(|| jaimi_tools::Answer::new("(no answer)", q, ""));
         let swatch = a.swatch.map(|c| slint::Color::from_rgb_u8((c >> 16) as u8, (c >> 8) as u8, c as u8));
@@ -406,6 +474,7 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
             ChatLine { mine: true, body: q.into(), ..Default::default() },
             ChatLine {
                 title: a.title.into(),
+                parts: ModelRc::new(VecModel::from(answer_parts(&a.body))),
                 body: a.body.into(),
                 has_swatch: swatch.is_some(),
                 swatch: swatch.unwrap_or_default(),
@@ -427,19 +496,86 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     ];
     lines.extend(tool(t("split 1,250 by 4 with 10% service", "หาร 1,250 4 คน")));
     lines.extend(tool("#f5bec8"));
+    // Jaimi picks up an allergy and a birthday in passing, and offers a reminder every year
+    let remembered = vec![
+        ChatLine {
+            mine: true, body: t("by the way, I'm allergic to shrimp", "ฉันแพ้กุ้งนะ").into(), ..Default::default()
+        },
+        ChatLine {
+            body: tr!("I'll remember: {}.", t("allergic to shrimp", "แพ้กุ้ง")).into(),
+            note: tr!("Only on this computer. The Memory page has everything.").into(),
+            link: "undo-notice:1".into(),
+            link_label: tr!("Don't remember").into(),
+            ..Default::default()
+        },
+        ChatLine {
+            mine: true, body: t("what should I eat?", "กินอะไรดี").into(), ..Default::default()
+        },
+        ChatLine {
+            title: t("Khao man gai", "ข้าวมันไก่").into(),
+            body: t(
+                "Nothing you're allergic to or don't eat · ask again for another idea",
+                "ไม่มีของที่คุณแพ้หรือไม่กิน · ถามอีกครั้งเพื่อสุ่มเมนูใหม่",
+            )
+            .into(),
+            note: tr!("With what you told me").into(),
+            ..Default::default()
+        },
+        ChatLine {
+            mine: true, body: t("mom's birthday is 12 August", "วันเกิดแม่ 12 สิงหา").into(), ..Default::default()
+        },
+        ChatLine {
+            body: tr!("I'll remember: {}.", t("mom's birthday is 12 Aug", "วันเกิดแม่ 12 ส.ค.")).into(),
+            note: tr!("Only on this computer. The Memory page has everything.").into(),
+            link: "undo-notice:2".into(),
+            link_label: tr!("Don't remember").into(),
+            ..Default::default()
+        },
+        ChatLine {
+            body: tr!("Want me to remind you a day before, every year?").into(),
+            link: "yearly:x".into(),
+            link_label: tr!("Remind me every year").into(),
+            ..Default::default()
+        },
+    ];
+    // a tax sum both ways, with the offer to keep it as a skill
+    let mut keep = tool(t("vat 5000 wht 3%", "vat 5000 หัก 3%"));
+    if let Some(l) = keep.last_mut() {
+        l.link = "skill-keep".into();
+        l.link_label = tr!("Keep as a skill").into();
+    }
     panel.set_alarms(ModelRc::new(VecModel::from(vec![
-        AlarmRow { id: 1, time: "20:30".into(), what: t("Take medicine", "กินยา").into() },
+        AlarmRow {
+            id: 1,
+            time: "20:30".into(),
+            what: format!("{} · {}", t("Take medicine", "กินยา"), tr!("every day")).into(),
+        },
         AlarmRow { id: 2, time: "21:05".into(), what: tr!("Timer, {}", tr!("{} min", 25)).into() },
     ])));
+    let strings =
+        |v: &[&str]| ModelRc::new(VecModel::from(v.iter().map(|x| slint::SharedString::from(*x)).collect::<Vec<_>>()));
+    panel.set_shopping(if i18n::current() == Lang::Th {
+        strings(&["นม", "ไข่ไก่"])
+    } else {
+        strings(&["milk", "eggs"])
+    });
+    panel.set_todo(strings(&[t("Send the report", "ส่งรายงาน")]));
     panel.set_notes(ModelRc::new(VecModel::from(vec![NoteRow {
         day: "4/12".into(),
         text: t("Buy milk on the way home", "ซื้อนมก่อนกลับบ้าน").into(),
     }])));
     panel.set_fav_text(t("books ++\ncoffee +\nhorror movies -", "หนังสือ ++\nกาแฟ +\nหนังสยองขวัญ -").into());
-    panel.set_note_text(t("allergic to shrimp\nnickname Jay", "แพ้ กุ้ง\nชื่อเล่น เจ").into());
+    panel.set_note_text(
+        t(
+            "Call you Sam\nAllergic to shrimp\nYour mom's birthday is 12 Aug\nYour partner is Mint\nYour partner is allergic to crab",
+            "เรียกคุณว่า แซม\nแพ้กุ้ง\nวันเกิดแม่ 12 ส.ค.\nแฟนชื่อ ขนุน\nแฟนแพ้ปู",
+        )
+        .into(),
+    );
     panel.set_words_count(12);
     panel.set_learn(true);
     panel.set_share_memory(true);
+    panel.set_notice(true);
     panel.set_auto_tuck(true);
     panel.set_fps(2);
     let themes: Vec<ThemeDot> = sprite::THEMES
@@ -451,17 +587,39 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         .collect();
     panel.set_themes(ModelRc::new(VecModel::from(themes)));
     panel.set_theme("pink".into());
+    // the AI on this computer, chosen and downloaded
     panel.set_provider(1);
+    let models: Vec<slint::SharedString> =
+        ["Typhoon 2.5 4B, 2.5 GB", "Qwen3.5 2B, 1.3 GB", "Qwen3.5 0.8B, 533 MB"].into_iter().map(Into::into).collect();
+    panel.set_local_models(ModelRc::new(VecModel::from(models)));
+    panel.set_local_model(0);
+    panel.set_local_state(2);
+    panel.set_local_status(
+        format!(
+            "{} {}",
+            tr!("Best at Thai."),
+            tr!("Ready. Answers are written on this computer; nothing you ask leaves it. Small AIs can get facts wrong, so check what matters.")
+        )
+        .into(),
+    );
     panel.set_key_status(tr!("Key saved in Windows Credential Manager, never in a file.").into());
     panel.set_model_hint(tr!("Model (empty = claude-opus-5-5)").into());
-    panel.set_voice_status(tr!("Voices: Thai {}, English {}", tr!("not yet"), tr!("yes")).into());
     panel.set_dict_status(tr!("Dictionary: {} (VOLUBILIS Thai-English, CC BY-SA 4.0)", "volubilis.jdict").into());
+    panel.set_typing_state(0);
+    panel.set_typing_status(
+        tr!(
+            "Speak instead of typing (Thai for now). Needs a one-time download of {} MB; then it works offline.",
+            jaimi_voice::THAI.download_size() / 1_000_000
+        )
+        .into(),
+    );
     panel.set_hotkeys(
         [
             ("Ctrl+Alt+J", tr!("Ask Jaimi")),
             ("Ctrl+Alt+D", tr!("Look up the selected word")),
             ("Ctrl+Alt+S", tr!("Read the selected text aloud (again to stop)")),
             ("Ctrl+Alt+K", tr!("Fix text typed with the wrong keyboard language")),
+            ("Ctrl+Alt+Space", tr!("Speak instead of typing (again to stop)")),
         ]
         .iter()
         .map(|(k, v)| format!("{k}  {v}"))
@@ -469,29 +627,81 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         .join("\n")
         .into(),
     );
-    panel.set_talks_to(
-        tr!("{}, only when you ask the AI, and to sum up memory after the panel closes.", "api.anthropic.com").into(),
-    );
+    panel.set_talks_to(tr!("Nobody. Everything runs on this computer.").into());
     panel.set_language(if lang == Lang::Th { 1 } else { 0 });
     panel.set_autostart(true);
     panel.set_start_sound(true);
     panel.set_version(tr!("Jaimi {}, open source", env!("CARGO_PKG_VERSION")).into());
+    // skills a user made
+    let skill = |name: &str, call: &str| crate::SkillRow { name: name.into(), call: call.into(), about: "".into() };
+    panel.set_skills(ModelRc::new(VecModel::from(if lang == Lang::Th {
+        vec![
+            skill("ค่าคอมประกัน", "ค่าคอม 5000 สุขภาพ"),
+            skill("ค่าโอที", "โอที 25000 3 วันหยุด"),
+            skill("หารค่าอาหาร", "หารบิล 1200 4"),
+        ]
+    } else {
+        vec![
+            skill("Insurance commission", "commission 5000 health"),
+            skill("Overtime pay", "overtime 25000 3 holiday"),
+            skill("Split the bill", "split bill 1200 4"),
+        ]
+    })));
 
     // (name, page, with chat lines, Jaimi's top-left on the desktop)
-    let shots: [(&str, i32, bool, (i32, i32)); 7] = [
+    let shots: [(&str, i32, bool, (i32, i32)); 19] = [
         ("panel-start", 0, false, (520, 400)),
+        ("panel-listening", 0, false, (520, 400)),
         ("panel-ask", 0, true, (520, 400)),
         ("panel-tools", 4, false, (520, 400)),
+        ("panel-skills", 4, false, (520, 400)),
         ("panel-reminders", 1, false, (520, 400)),
         ("panel-memory", 2, false, (520, 400)),
         ("panel-settings", 3, false, (520, 400)),
+        ("panel-settings-look", 3, false, (520, 400)),
+        ("panel-settings-voice", 3, false, (520, 400)),
+        ("panel-settings-voices", 3, false, (520, 400)),
+        ("panel-settings-own-voices", 3, false, (520, 400)),
+        ("panel-settings-ai", 3, false, (520, 400)),
+        ("panel-settings-ai-models", 3, false, (520, 400)),
+        ("panel-settings-about", 3, false, (520, 400)),
         ("panel-start-topleft", 0, false, (36, 60)),
+        ("panel-long-message", 0, true, (520, 400)),
+        ("panel-remembered", 0, true, (520, 400)),
+        ("panel-keep-skill", 0, true, (520, 400)),
     ];
     let px1 = |v: f32| (v * scale).round() as i32;
     for (name, page, chat, jaimi) in shots {
         panel.set_shown(false);
         panel.set_page(page);
-        panel.set_lines(ModelRc::new(VecModel::from(if chat { lines.clone() } else { vec![] })));
+        let shown = match (chat, name) {
+            (_, "panel-remembered") => remembered.clone(),
+            (_, "panel-keep-skill") => keep.clone(),
+            (true, _) => lines.clone(),
+            _ => vec![],
+        };
+        panel.set_lines(ModelRc::new(VecModel::from(shown)));
+        panel.set_listening(name == "panel-listening");
+        // a long message wraps in the box (voice typing writes whole sentences)
+        panel.set_draft(match name {
+            "panel-long-message" => tr!("remind me to call the dentist about moving my appointment to next Friday afternoon, and to bring the insurance card and the old x-ray").into(),
+            _ => "".into(),
+        });
+        panel.set_open_select(match name {
+            "panel-settings-voices" | "panel-settings-own-voices" => 1,
+            "panel-settings-ai-models" => 3,
+            _ => -1,
+        });
+        panel.set_settings_tab(match name {
+            "panel-settings-look" => 1,
+            "panel-settings-voice" | "panel-settings-voices" | "panel-settings-own-voices" => 2,
+            "panel-settings-ai" | "panel-settings-ai-models" => 3,
+            "panel-settings-about" => 4,
+            _ => 0,
+        });
+        panel.set_mic_level(if name == "panel-listening" { 0.6 } else { 0.0 });
+        panel.set_tool_tab(if name == "panel-skills" { 0 } else { 1 });
+        own_voices(&panel, matches!(name, "panel-settings-voices" | "panel-settings-own-voices"));
         let mut scr = desk(jaimi);
         let r = Rect { left: jaimi.0, top: jaimi.1, right: jaimi.0 + 2 * n as i32, bottom: jaimi.1 + 2 * n as i32 };
         let d = geo::SpeechDims {
@@ -522,10 +732,129 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         let _ = grab(scale, pw, ph);
         settle();
         let _ = grab(scale, pw, ph);
+        if name == "panel-settings-voices" {
+            panel.invoke_settings_end(0.0);
+        }
+        if name == "panel-remembered" {
+            panel.invoke_scroll_end();
+        }
+        if name == "panel-settings-own-voices" {
+            panel.invoke_settings_end(10_000.0); // back at the top
+        }
         settle();
         let p = grab(scale, pw, ph);
         scr.over(&p, (sp.x, sp.y));
         scr.save(&dir.join(format!("{name}.png")))?;
     }
     Ok(())
+}
+
+/// Jaimi's own voices in the settings: not downloaded yet (nothing to pick), or on the computer (Paradee and Serena
+/// chosen).
+fn own_voices(panel: &Panel, ready: bool) {
+    let (own_th, own_en) = if ready { crate::app::own_voice::voices() } else { (vec![], vec![]) };
+    let list = |own: Vec<(String, String)>| {
+        let names: Vec<slint::SharedString> = if own.is_empty() {
+            vec![]
+        } else {
+            std::iter::once(tr!("Automatic").to_string())
+                .chain(own.into_iter().map(|(_, l)| l))
+                .map(Into::into)
+                .collect()
+        };
+        ModelRc::new(VecModel::from(names))
+    };
+    panel.set_thai_voices(list(own_th));
+    panel.set_english_voices(list(own_en));
+    panel.set_thai_voice(if ready { 1 } else { 0 });
+    panel.set_english_voice(if ready { 1 } else { 0 });
+    panel.set_own_voice_state(if ready { 2 } else { 0 });
+    panel.set_own_voice_status(
+        if ready {
+            tr!("Ready. The sound is made on this computer; nothing is sent anywhere.").to_string()
+        } else {
+            tr!(
+                "Cute voices that read Thai and English on this computer. A one-time download of {} MB.",
+                crate::app::own_voice::download_mb()
+            )
+        }
+        .into(),
+    );
+    panel.set_voice_status(
+        if ready {
+            tr!("English inside Thai text is read with the English voice.")
+        } else {
+            tr!("Jaimi reads aloud with its own voices, a one-time download below.")
+        }
+        .into(),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use slint::SharedString;
+    use slint::platform::Key;
+
+    /// Up and Down in the chat box reach the app before the text box moves its cursor; the cursor then sits after
+    /// the message put there. When the app says no (nothing to step to), the text box gets the key as usual.
+    #[test]
+    fn chat_box_up_and_down_ask_the_app() {
+        let _ = slint::platform::set_platform(Box::new(Headless));
+        let p = Panel::new().unwrap();
+        p.show().unwrap();
+        let win = LAST.with(|l| l.borrow().clone()).unwrap();
+        win.set_size(PhysicalSize::new(420, 560));
+        let asked = Rc::new(RefCell::new(vec![]));
+        let (a, pw) = (asked.clone(), p.as_weak());
+        p.on_recall(move |back| {
+            a.borrow_mut().push(back);
+            if back {
+                pw.unwrap().set_draft("timer 5 min".into());
+            }
+            back
+        });
+        p.set_draft("half".into());
+        p.invoke_focus_ask();
+        let key = |text: SharedString| {
+            win.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            win.dispatch_event(WindowEvent::KeyReleased { text });
+        };
+        key(Key::UpArrow.into());
+        assert_eq!(p.get_draft(), "timer 5 min");
+        // typing goes on at the end
+        key("s".into());
+        assert_eq!(p.get_draft(), "timer 5 mins");
+        key(Key::DownArrow.into());
+        assert_eq!(*asked.borrow(), [true, false]);
+        assert_eq!(p.get_draft(), "timer 5 mins");
+    }
+
+    /// Enter sends what is in the box; Shift+Enter starts a new line in it instead.
+    #[test]
+    fn chat_box_enter_sends_and_shift_enter_breaks_the_line() {
+        let _ = slint::platform::set_platform(Box::new(Headless));
+        let p = Panel::new().unwrap();
+        p.show().unwrap();
+        let win = LAST.with(|l| l.borrow().clone()).unwrap();
+        win.set_size(PhysicalSize::new(420, 560));
+        let sent = Rc::new(RefCell::new(vec![]));
+        let s = sent.clone();
+        p.on_submit(move |t| s.borrow_mut().push(t.to_string()));
+        p.set_draft("buy".into());
+        p.invoke_focus_ask();
+        let press = |text: SharedString| win.dispatch_event(WindowEvent::KeyPressed { text });
+        let release = |text: SharedString| win.dispatch_event(WindowEvent::KeyReleased { text });
+        press(Key::Shift.into());
+        press(Key::Return.into());
+        release(Key::Return.into());
+        release(Key::Shift.into());
+        assert!(sent.borrow().is_empty());
+        assert_eq!(p.get_draft(), "buy\n");
+        press("x".into());
+        release("x".into());
+        press(Key::Return.into());
+        release(Key::Return.into());
+        assert_eq!(*sent.borrow(), ["buy\nx"]);
+    }
 }

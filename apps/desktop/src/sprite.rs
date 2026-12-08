@@ -72,7 +72,7 @@ impl Atlas {
         let mut out = Vec::with_capacity((w * h * 4) as usize);
         for y in cy..cy + h {
             let row = ((y * self.width + cx) * 4) as usize;
-            for px in self.rgba[row..row + (w * 4) as usize].chunks_exact(4) {
+            for px in self.rgba[row..row + (w * 4) as usize].as_chunks::<4>().0 {
                 let c = [px[0], px[1], px[2]];
                 let c = if px[3] == 255 { swaps.iter().find(|(f, _)| *f == c).map_or(c, |(_, t)| *t) } else { c };
                 out.extend_from_slice(&[c[0], c[1], c[2], px[3]]);
@@ -113,7 +113,7 @@ mod tests {
     fn atlas_matches_its_json() {
         let a = Atlas::load().unwrap();
         assert_eq!(a.meta.cell, [32, 32]);
-        for s in ["idle", "listen", "think", "talk", "sleep", "happy"] {
+        for s in ["idle", "listen", "think", "talk", "sleep", "happy", "music"] {
             let st = &a.meta.states[s];
             assert!(st.fps > 0 && !st.frames.is_empty(), "{s}");
             assert!(st.frames.iter().all(|&i| i < a.meta.count as usize), "{s}");
@@ -140,7 +140,7 @@ mod tests {
         let mint = a.frames("mint");
         let fill = rgb(&a.meta.recolor.body[2]).unwrap();
         let mint_fill = rgb(&a.meta.themes["mint"].body[2]).unwrap();
-        let count = |f: &[u8], c: [u8; 3]| f.chunks_exact(4).filter(|p| p[3] == 255 && p[..3] == c).count();
+        let count = |f: &[u8], c: [u8; 3]| f.as_chunks::<4>().0.iter().filter(|p| p[3] == 255 && p[..3] == c).count();
         let i = a.meta.states["idle"].frames[0];
         assert!(count(&pink[i], fill) > 100);
         assert_eq!(count(&mint[i], fill), 0);

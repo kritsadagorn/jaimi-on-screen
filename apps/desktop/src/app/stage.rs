@@ -39,8 +39,21 @@ impl App {
                 (geo::sprite_at(edge, at, g.wa, s, u.round() as i32), geo::lane(edge, at, g.wa, m), edge.turns())
             }
         };
-        (g.win, g.sprite) = (win, sprite);
+        // the song, on an arc outside the dial's
+        let music = match (&g.mode, &g.dial) {
+            (Mode::Float { pos }, Some(d)) if self.has_song() => {
+                Some(geo::music_arc((pos.0 + s / 2, pos.1 + s / 2), d, g.wa, m))
+            }
+            _ => None,
+        };
+        let win = music.map_or(win, |a| geo::union(win, a.bounds));
+        (g.win, g.sprite, g.card) = (win, sprite, music.map(|a| a.bounds));
         drop(g);
+        if let Some(a) = music {
+            self.stage.set_music_dir(a.dir);
+            self.stage.set_music_step(a.step);
+            self.stage.set_music_ring(a.radius);
+        }
         if self.player.borrow_mut().set_turns(turns) {
             self.repaint_sprite();
         }
@@ -53,6 +66,9 @@ impl App {
         st.set_cx((sprite.0 + s / 2 - win.left) as f32);
         st.set_cy((sprite.1 + s / 2 - win.top) as f32);
         st.set_u(m.u);
+        let wa = self.geo.borrow().wa;
+        let (l, t, r, b) = geo::visible(win, wa);
+        set_seen(st, (l, t, r, b));
         st.window().set_position(PhysicalPosition::new(win.left, win.top));
     }
 
@@ -82,6 +98,12 @@ impl App {
         st.on_released(|| with_app(|a| a.on_released()));
         st.on_clicked(|| with_app(|a| a.on_clicked()));
         st.on_hover(|h| with_app(|a| a.on_hover(h)));
+        st.on_music(|id| {
+            let id = id.to_string();
+            slint::Timer::single_shot(Duration::ZERO, move || with_app(|a| a.music_button(&id)));
+        });
+        st.on_dial_wheel(|d| with_app(|a| a.dial_wheel(d)));
+        st.on_music_wheel(|d| with_app(|a| a.music_wheel(d)));
         st.on_chose(|id| {
             let id = id.to_string();
             slint::Timer::single_shot(Duration::ZERO, move || with_app(|a| a.dial_action(&id)));
@@ -235,6 +257,8 @@ impl App {
         let mut g = self.geo.borrow_mut();
         let start = g.sprite;
         g.drag = Some(Drag { cursor: os::cursor(), start, moved: false });
+        // a new press: whatever the last one was, it says nothing about this one
+        g.dragged = false;
     }
 
     pub(super) fn on_dragged(&self, dx: f32, dy: f32) {
@@ -303,23 +327,16 @@ impl App {
         self.idle_restart();
     }
 
+    /// A press and release on Jaimi. Slint sends this before the release itself (`on_released`), so a drag still in
+    /// progress counts too: letting go after dragging Jaimi somewhere is not a click.
     pub(super) fn on_clicked(&self) {
-        if std::mem::take(&mut self.geo.borrow_mut().dragged) {
+        if is_drag(&self.geo.borrow()) {
             return;
         }
         match self.geo.borrow().mode {
             Mode::Dock { .. } => {}
             Mode::Float { .. } => {
-                slint::Timer::single_shot(Duration::ZERO, || {
-                    with_app(|a| {
-                        if a.flags.panel_open.get() {
-                            a.close_panel();
-                        } else {
-                            a.learn("ask");
-                            a.open_panel(0);
-                        }
-                    })
-                });
+                slint::Timer::single_shot(Duration::ZERO, || with_app(|a| a.toggle_panel()));
                 return;
             }
         }
@@ -347,10 +364,10 @@ impl App {
                 self.idle.stop();
                 let w = self.weak();
                 self.dwell.start(TimerMode::SingleShot, HOVER_DWELL, move || {
-                    if let Some(a) = w.upgrade() {
-                        if a.geo.borrow().hover {
-                            a.open_dial();
-                        }
+                    if let Some(a) = w.upgrade()
+                        && a.geo.borrow().hover
+                    {
+                        a.open_dial();
                     }
                 });
             }
@@ -419,16 +436,27 @@ impl App {
             (matches!(g.mode, Mode::Dock { .. }), g.hover)
         };
         let f = &self.flags;
+        let music = self.music_playing();
         let state = if docked {
-            if hover { "listen" } else { "idle" }
+            if hover {
+                "listen"
+            } else if music {
+                "music"
+            } else {
+                "idle"
+            }
+        } else if f.listening.get() {
+            "listen"
         } else if f.speaking.get() != 0 {
             "talk"
-        } else if f.thinking.get() {
+        } else if f.thinking.get() || f.transcribing.get() {
             "think"
-        } else if f.panel_open.get() || f.dial_open.get() {
+        } else if f.panel_open.get() || (f.dial_open.get() && !music) {
             "listen"
         } else if self.cfg.borrow().quiet {
             "sleep"
+        } else if music {
+            "music"
         } else {
             "idle"
         };
@@ -436,13 +464,11 @@ impl App {
         let changed = p.base != state;
         p.set_base(state);
         // tucked away: a slow, lazy sway is enough
-        let ms = if docked && !hover && !p.once { 250 } else { 1000 / u64::from(p.fps()) };
+        let ms = if docked && !hover && !p.once && state != "music" { 250 } else { 1000 / u64::from(p.fps()) };
         let avatar = p.avatar();
         drop(p);
-        if changed {
-            if let Some(panel) = self.panel.get() {
-                panel.set_avatar(avatar);
-            }
+        if changed && let Some(panel) = self.panel.get() {
+            panel.set_avatar(avatar);
         }
         if self.anim_ms.replace(ms) != ms || !self.anim.running() {
             let w = self.weak();
@@ -502,4 +528,18 @@ impl App {
             self.check_alarms();
         }
     }
+}
+
+/// Whether the press that just ended moved Jaimi (still being dragged, or let go after a drag).
+/// The part of the stage window on the screen, `(left, top, right, bottom)` in the window (`geo::visible`): a
+/// button's name stays inside it.
+pub(crate) fn set_seen(st: &Stage, (l, t, r, b): (i32, i32, i32, i32)) {
+    st.set_seen_left(l as f32);
+    st.set_seen_top(t as f32);
+    st.set_seen_right(r as f32);
+    st.set_seen_bottom(b as f32);
+}
+
+fn is_drag(g: &Geo) -> bool {
+    g.dragged || g.drag.as_ref().is_some_and(|d| d.moved)
 }

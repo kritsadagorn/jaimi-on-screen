@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="168" viewBox="0 0 1000 168" font-family="'Segoe UI', 'Leelawadee UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, 'Noto Sans Thai', sans-serif">
+<rect x="1.5" y="1.5" width="235.0" height="165" rx="22" fill="#2b2930" stroke="#3f3b45" stroke-width="3"/>
+<rect x="26.0" y="31" width="10" height="10" fill="#d9778f"/>
+<text x="46.0" y="41" font-size="17" fill="#a99fa6">หน่วยความจำตอนว่าง</text>
+<text x="24.0" y="104" font-size="48" font-weight="600" fill="#f7f0f3">17 MB</text>
+<text x="26.0" y="140" font-size="16" fill="#a99fa6">jaimi.exe บน Windows 11</text>
+<rect x="255.5" y="1.5" width="235.0" height="165" rx="22" fill="#2b2930" stroke="#3f3b45" stroke-width="3"/>
+<rect x="280.0" y="31" width="10" height="10" fill="#d9778f"/>
+<text x="300.0" y="41" font-size="17" fill="#a99fa6">ซีพียูตอนว่าง</text>
+<text x="278.0" y="104" font-size="48" font-weight="600" fill="#f7f0f3">0.05%</text>
+<text x="280.0" y="140" font-size="16" fill="#a99fa6">ของหนึ่งคอร์</text>
+<rect x="509.5" y="1.5" width="235.0" height="165" rx="22" fill="#2b2930" stroke="#3f3b45" stroke-width="3"/>
+<rect x="534.0" y="31" width="10" height="10" fill="#d9778f"/>
+<text x="554.0" y="41" font-size="17" fill="#a99fa6">ทั้งแอป</text>
+<text x="532.0" y="104" font-size="48" font-weight="600" fill="#f7f0f3">11 MB</text>
+<text x="534.0" y="140" font-size="16" fill="#a99fa6">ไฟล์ .exe ไฟล์เดียว</text>
+<rect x="763.5" y="1.5" width="235.0" height="165" rx="22" fill="#2b2930" stroke="#3f3b45" stroke-width="3"/>
+<rect x="788.0" y="31" width="10" height="10" fill="#d9778f"/>
+<text x="808.0" y="41" font-size="17" fill="#a99fa6">พิมพ์ด้วยเสียง</text>
+<text x="786.0" y="104" font-size="48" font-weight="600" fill="#f7f0f3">20×</text>
+<text x="788.0" y="140" font-size="16" fill="#a99fa6">เร็วกว่าเวลาที่พูด</text>
+</svg>

@@ -2,20 +2,28 @@
 //!
 //!     cargo run -p jaimi-core --example try
 //!     cargo run -p jaimi-core --example try -- "เตือนกินยาตอนสองทุ่ม"
-use jaimi_core::{Intent, When, parse};
+use jaimi_core::{Intent, Repeat, When, parse};
 use std::io::{self, BufRead, Write};
 
 fn show(line: &str) {
     let out = match parse(line) {
         Intent::Timer { secs } => format!("ตั้งเวลา {}", dur(secs)),
-        Intent::Remind { what, when } => format!(
-            "เตือน \"{what}\" {}",
+        Intent::Remind { what, when, repeat } => format!(
+            "เตือน \"{what}\" {}{}",
             match when {
                 Some(When::In { secs }) => format!("ในอีก {}", dur(secs)),
                 Some(When::At { hour, minute }) => format!("ตอน {hour:02}:{minute:02} น."),
+                Some(When::On { day, hour, minute }) => format!("{day:?} ตอน {hour:02}:{minute:02} น."),
                 None => "(ไม่ได้บอกเวลา จะถามกลับ)".into(),
-            }
+            },
+            if repeat == Repeat::Once { String::new() } else { format!(" ซ้ำ {repeat:?}") }
         ),
+        Intent::TimeLeft => "บอกว่าเหลือเวลาเท่าไหร่ / มีเตือนอะไรบ้าง".into(),
+        Intent::Cancel(c) => format!("ยกเลิก {c:?}"),
+        Intent::ListAdd { list, items } => format!("เพิ่มใน {list:?}: {items:?}"),
+        Intent::ListShow { list } => format!("เปิดรายการ {list:?}"),
+        Intent::ListRemove { list, item } => format!("เอา {item} ออกจาก {list:?}"),
+        Intent::Media(m) => format!("ปุ่มสื่อ {m:?}"),
         Intent::Define { word } => format!("ค้นพจนานุกรม: {word}"),
         Intent::Speak => "อ่านข้อความที่เลือกให้ฟัง".into(),
         Intent::Note { text } => format!("จดโน้ต: {text}"),

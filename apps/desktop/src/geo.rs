@@ -145,20 +145,84 @@ pub fn nearest(pos: (i32, i32), s: i32, wa: Rect) -> (Edge, i32, i32) {
 pub struct DialGeom {
     /// window rect on screen
     pub win: Rect,
-    /// button centers, from Jaimi's center
-    pub items: Vec<(f32, f32)>,
     pub radius: f32,
     /// the drawn part of the ring (degrees, clockwise from the right)
     pub from: f32,
     pub span: f32,
+    /// the middle slot's angle, and from one slot to the next (degrees)
+    pub center: f32,
+    pub step: f32,
+    /// the slots that show, `lo` to `hi` (0 is the middle one); the other buttons wait just past the ends
+    pub lo: i32,
+    pub hi: i32,
+    /// half a step on a fan with an even number of buttons, so they sit evenly about the middle
+    pub bias: f32,
+    /// how many buttons
+    pub n: usize,
+}
+
+/// Where a button is, from Jaimi's center.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Slot {
+    /// degrees, clockwise from the right; not wrapped, so the stage turns it the short way
+    pub angle: f32,
+    pub dx: f32,
+    pub dy: f32,
+    /// in a slot (or waiting past the ends, unseen)
+    pub shown: bool,
+}
+
+/// How many buttons show at once on a whole ring or along an edge, and in a corner. The rest come round with the
+/// mouse wheel.
+pub const RING_SLOTS: usize = 7;
+pub const CORNER_SLOTS: usize = 5;
+
+impl DialGeom {
+    /// More buttons than slots: the wheel turns the dial.
+    pub fn turns(&self) -> bool {
+        self.hi - self.lo + 1 < self.n as i32
+    }
+
+    /// Where each button is (in the order given, the most used first) after the dial has turned `scroll` slots.
+    /// The first sits in the middle and the next ones either side of it, so turning either way brings in the rest.
+    pub fn slots(&self, scroll: i32) -> Vec<Slot> {
+        let n = self.n as i32;
+        let k = self.hi - self.lo + 1;
+        // the hidden ones half past each end
+        let base = self.lo - (n - k) / 2;
+        (0..n)
+            .map(|o| {
+                let c = if o == 0 {
+                    0
+                } else if o % 2 == 1 {
+                    (o + 1) / 2
+                } else {
+                    n - o / 2
+                };
+                let p = (c - scroll - base).rem_euclid(n.max(1)) + base;
+                let angle = self.center + (p.clamp(self.lo - 1, self.hi + 1) as f32 + self.bias) * self.step;
+                let r = angle.to_radians();
+                Slot {
+                    angle,
+                    dx: self.radius * r.cos(),
+                    dy: self.radius * r.sin(),
+                    shown: (self.lo..=self.hi).contains(&p),
+                }
+            })
+            .collect()
+    }
 }
 
 /// Lay out `n` buttons around Jaimi (`center`). A full ring when there's room; near an edge or a corner the
-/// buttons fan out on the open side, on a wider ring if they need it.
+/// buttons fan out on the open side, on a wider ring if they need it. With more buttons than slots the wheel turns
+/// the dial ([`DialGeom::slots`]); a full ring then leaves a gap at the bottom where they come and go. The window has
+/// room for a button's name beside it (on the outside, or centered above or below), but never goes past the work
+/// area: a name that would, is moved in by the stage (`stage.slint`).
 pub fn dial(center: (i32, i32), wa: Rect, m: Metrics, n: usize) -> DialGeom {
     let u = m.u;
     let b = 48.0 * u; // a button under the pointer
-    let label = 30.0 * u + 170.0 * u;
+    let (gap, text) = (30.0 * u, 170.0 * u);
+    let label = gap + text;
     let r0 = 78.0 * u;
     let need = (r0 + b / 2.0 + 6.0 * u) as i32;
     let (c0, c1) = center;
@@ -170,20 +234,33 @@ pub fn dial(center: (i32, i32), wa: Rect, m: Metrics, n: usize) -> DialGeom {
     ];
     let away = blocked.iter().filter(|(b, _)| *b).fold((0.0f32, 0.0f32), |a, (_, v)| (a.0 + v.0, a.1 + v.1));
     let count = blocked.iter().filter(|(b, _)| *b).count();
-    let (angles, radius, from, span): (Vec<f32>, f32, f32, f32) = if count == 0 || n < 2 {
-        let step = 360.0 / n.max(1) as f32;
-        ((0..n).map(|i| -90.0 + i as f32 * step).collect(), r0, -90.0, 360.0 - 360.0 / 40.0)
+    // the slots that show: lo..=hi about the middle one
+    let range = |k: usize| (-(k as i32) / 2, (k as i32 - 1) / 2);
+    let (center, step, (lo, hi), bias, radius, from, span) = if count == 0 || n < 2 {
+        let k = n.clamp(1, RING_SLOTS);
+        let turns = n > k;
+        // the first at the top; when more come round, one slot at the bottom stays empty for them to come and go
+        let step = 360.0 / if turns { k + 1 } else { k } as f32;
+        let (lo, hi) = range(k);
+        let (from, span) =
+            if turns { (-90.0 + (lo as f32 - 0.5) * step, k as f32 * step) } else { (-90.0, 360.0 - 360.0 / 40.0) };
+        (-90.0, step, (lo, hi), 0.0, r0, from, span)
     } else {
         let dir = if away == (0.0, 0.0) { -90.0 } else { away.1.atan2(away.0).to_degrees() };
-        // along one edge: a half circle; in a corner: a quarter, on a wider ring so the buttons still fit
-        let span = if count == 1 { 180.0f32 } else { 90.0 };
-        let fit = (b + 6.0 * u) * (n - 1) as f32 / span.to_radians();
-        let step = span / (n - 1) as f32;
-        let a: Vec<f32> = (0..n).map(|i| dir - span / 2.0 + i as f32 * step).collect();
-        (a, r0.max(fit), dir - span / 2.0 - 6.0, span + 12.0)
+        // along one edge: a half circle; in a corner: a quarter with fewer slots, on a wider ring so they still fit
+        let (span, most) = if count == 1 { (180.0f32, RING_SLOTS) } else { (90.0, CORNER_SLOTS) };
+        let k = n.min(most);
+        let step = span / (k - 1) as f32;
+        let fit = (b + 6.0 * u) / step.to_radians();
+        let bias = if k % 2 == 0 { 0.5 } else { 0.0 };
+        (dir, step, range(k), bias, r0.max(fit), dir - span / 2.0 - 6.0, span + 12.0)
     };
-    let items: Vec<(f32, f32)> =
-        angles.iter().map(|a| (radius * a.to_radians().cos(), radius * a.to_radians().sin())).collect();
+    let items: Vec<(f32, f32)> = (lo..=hi)
+        .map(|p| {
+            let a = (center + (p as f32 + bias) * step).to_radians();
+            (radius * a.cos(), radius * a.sin())
+        })
+        .collect();
     let (s, g) = (m.s() as f32, m.margin() as f32);
     let half = s / 2.0 + g;
     let (mut l, mut t, mut r, mut bt) = (-half, -half, half, half);
@@ -191,22 +268,119 @@ pub fn dial(center: (i32, i32), wa: Rect, m: Metrics, n: usize) -> DialGeom {
         let (mut bl, mut btop, mut br, mut bb) = (dx - b / 2.0, dy - b / 2.0, dx + b / 2.0, dy + b / 2.0);
         if dx.abs() > radius * 0.35 {
             if dx > 0.0 { br = dx + label } else { bl = dx - label }
-        } else if dy < 0.0 {
-            btop = dy - 30.0 * u - 30.0 * u
         } else {
-            bb = dy + 30.0 * u + 30.0 * u
+            if dy < 0.0 {
+                btop = dy - gap - 30.0 * u
+            } else {
+                bb = dy + gap + 30.0 * u
+            }
+            (bl, br) = (bl.min(dx - text / 2.0), br.max(dx + text / 2.0));
         }
         // the button's shadow
         (bl, btop, br, bb) = (bl - 10.0 * u, btop - 8.0 * u, br + 10.0 * u, bb + 14.0 * u);
         (l, t, r, bt) = (l.min(bl), t.min(btop), r.max(br), bt.max(bb));
     }
     let win = Rect {
-        left: c0 + l.floor() as i32,
-        top: c1 + t.floor() as i32,
-        right: c0 + r.ceil() as i32,
-        bottom: c1 + bt.ceil() as i32,
+        left: (c0 + l.floor() as i32).max(wa.left.min(c0 - half as i32)),
+        top: (c1 + t.floor() as i32).max(wa.top.min(c1 - half as i32)),
+        right: (c0 + r.ceil() as i32).min(wa.right.max(c0 + half as i32)),
+        bottom: (c1 + bt.ceil() as i32).min(wa.bottom.max(c1 + half as i32)),
     };
-    DialGeom { win, items, radius, from, span }
+    DialGeom { win, radius, from, span, center, step, lo, hi, bias, n }
+}
+
+/// The part of `win` that is on the work area, in the window's own coordinates: where things like a button's name
+/// may go and still be seen.
+pub fn visible(win: Rect, wa: Rect) -> (i32, i32, i32, i32) {
+    let (w, h) = (win.right - win.left, win.bottom - win.top);
+    (
+        (wa.left - win.left).clamp(0, w),
+        (wa.top - win.top).clamp(0, h),
+        (wa.right - win.left).clamp(0, w),
+        (wa.bottom - win.top).clamp(0, h),
+    )
+}
+
+/// The music layer: previous, the cover (play or pause) and next on a second arc outside the dial's, toward where the
+/// dial opens (under it when it's a whole ring), and the song's name beyond the cover.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MusicArc {
+    /// Where the cover is, from Jaimi's center: degrees clockwise from the right.
+    pub dir: f32,
+    /// From the cover to each button: previous at `dir - step`, next at `dir + step` (signed so that previous is on
+    /// the left, or above on an upright arc).
+    pub step: f32,
+    pub radius: f32,
+    /// Everything in it on the screen, shadows included.
+    pub bounds: Rect,
+}
+
+/// How far outside the dial's ring the music arc is, at 100 %.
+pub const MUSIC_GAP: f32 = 80.0;
+/// The widest the song's name gets, at 100 %.
+pub const SONG_W: f32 = 240.0;
+
+/// The cover button's size: the 16-pixel cover in whole screen pixels (2 or more each), and a rim (`stage.slint`).
+pub fn cover_size(u: f32) -> f32 {
+    16.0 * (3.0 * u).floor().max(2.0) + 8.0 * u
+}
+
+/// Lay out the music arc for the dial `d` around `center`: on the dial's open side, or for a whole ring under it (over
+/// it, or beside it, when the screen ends there).
+pub fn music_arc(center: (i32, i32), d: &DialGeom, wa: Rect, m: Metrics) -> MusicArc {
+    let u = m.u;
+    let radius = d.radius + MUSIC_GAP * u;
+    let cover = cover_size(u);
+    // the cover and a button (48 under the pointer) side by side, a little apart
+    let step = ((cover / 2.0 + 24.0 * u + 12.0 * u) / radius).to_degrees();
+    let at = |a: f32, r: f32| (center.0 as f32 + r * a.to_radians().cos(), center.1 as f32 + r * a.to_radians().sin());
+    let arc = |dir: f32| {
+        // previous on the left (or above, on an upright arc)
+        let (a, b) = (at(dir - step, radius), at(dir + step, radius));
+        let upright = dir.to_radians().cos().abs() > dir.to_radians().sin().abs();
+        let flip = if upright { a.1 > b.1 } else { a.0 > b.0 };
+        let step = if flip { -step } else { step };
+        let (mut l, mut t, mut r, mut bt) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        let mut grow = |x0: f32, y0: f32, x1: f32, y1: f32| {
+            (l, t, r, bt) = (l.min(x0), t.min(y0), r.max(x1), bt.max(y1));
+        };
+        for (k, half) in [(-1.0, 24.0 * u), (0.0, cover / 2.0), (1.0, 24.0 * u)] {
+            let (x, y) = at(dir + k * step, radius);
+            // with the shadow
+            grow(x - half - 12.0 * u, y - half - 10.0 * u, x + half + 12.0 * u, y + half + 16.0 * u);
+        }
+        // the song's name beyond the cover: beside it, or over or under it (as `stage.slint` puts it)
+        let (cx, cy) = at(dir, radius);
+        let (w, h, gap) = (SONG_W * u, 28.0 * u, cover / 2.0 + 8.0 * u);
+        let c = dir.to_radians().cos();
+        let (x0, y0) = if c.abs() > 0.6 {
+            (if c > 0.0 { cx + gap } else { cx - gap - w }, cy - h / 2.0)
+        } else {
+            (cx - w / 2.0, if dir.to_radians().sin() > 0.0 { cy + gap } else { cy - gap - h })
+        };
+        grow(x0 - 10.0 * u, y0 - 10.0 * u, x0 + w + 10.0 * u, y0 + h + 12.0 * u);
+        let bounds =
+            Rect { left: l.floor() as i32, top: t.floor() as i32, right: r.ceil() as i32, bottom: bt.ceil() as i32 };
+        MusicArc { dir, step, radius, bounds }
+    };
+    let fits = |b: Rect| b.left >= wa.left && b.top >= wa.top && b.right <= wa.right && b.bottom <= wa.bottom;
+    let choices: Vec<f32> = if d.span > 300.0 { vec![90.0, -90.0, 0.0, 180.0] } else { vec![d.from + d.span / 2.0] };
+    let mut best = choices.iter().map(|&dir| arc(dir)).find(|a| fits(a.bounds)).unwrap_or_else(|| arc(choices[0]));
+    // what doesn't fit is on the screen's edge (the song's name moves in by itself)
+    let b = &mut best.bounds;
+    (b.left, b.top, b.right, b.bottom) =
+        (b.left.max(wa.left), b.top.max(wa.top), b.right.min(wa.right), b.bottom.min(wa.bottom));
+    best
+}
+
+/// The smallest rectangle holding both.
+pub fn union(a: Rect, b: Rect) -> Rect {
+    Rect {
+        left: a.left.min(b.left),
+        top: a.top.min(b.top),
+        right: a.right.max(b.right),
+        bottom: a.bottom.max(b.bottom),
+    }
 }
 
 /// The speech bubble's window, as laid out by `panel.slint` (physical px).
@@ -338,28 +512,136 @@ mod tests {
     #[test]
     fn dial_is_a_ring_in_the_open_and_a_fan_by_an_edge() {
         let centers = [(900, 500), (900, 1080 - 14 - 32), (1920 - 46, 1080 - 46)];
+        let at = |d: &DialGeom| -> Vec<(f32, f32)> { d.slots(0).iter().map(|s| (s.dx, s.dy)).collect() };
         let open = dial(centers[0], WA, M, 5);
         assert_eq!(open.span, 351.0);
-        assert!(open.items.iter().all(|(dx, dy)| (dx.hypot(*dy) - 78.0).abs() < 0.1));
+        assert!(at(&open).iter().all(|(dx, dy)| (dx.hypot(*dy) - 78.0).abs() < 0.1));
         // first button straight up
-        assert!(open.items[0].0.abs() < 0.01 && open.items[0].1 < 0.0);
+        assert!(at(&open)[0].0.abs() < 0.01 && at(&open)[0].1 < 0.0);
+        assert!(!open.turns() && open.slots(0).iter().all(|s| s.shown));
 
         // out of the bottom edge: every button above Jaimi
         let bottom = dial(centers[1], WA, M, 5);
-        assert!(bottom.items.iter().all(|(_, dy)| *dy < 1.0), "{:?}", bottom.items);
+        assert!(at(&bottom).iter().all(|(_, dy)| *dy < 1.0), "{:?}", at(&bottom));
         // in a corner: on the open side, spread wider so the buttons don't overlap
         let corner = dial(centers[2], WA, M, 5);
-        assert!(corner.items.iter().all(|(dx, dy)| *dx < 1.0 && *dy < 1.0), "{:?}", corner.items);
-        let (a, b) = (corner.items[0], corner.items[1]);
-        assert!((a.0 - b.0).hypot(a.1 - b.1) >= 48.0);
+        assert!(at(&corner).iter().all(|(dx, dy)| *dx < 1.0 && *dy < 1.0), "{:?}", at(&corner));
+        let all = at(&corner);
+        for (i, a) in all.iter().enumerate() {
+            for b in &all[i + 1..] {
+                assert!((a.0 - b.0).hypot(a.1 - b.1) >= 48.0);
+            }
+        }
         // the window holds every button
         for (c, d) in centers.iter().zip([open, bottom, corner]) {
-            for (dx, dy) in &d.items {
+            for (dx, dy) in &at(&d) {
                 let (x, y) = (c.0 + *dx as i32, c.1 + *dy as i32);
                 assert!(inside(d.win, x - 24, y - 24) && inside(d.win, x + 24, y + 24), "{c:?} {dx} {dy} {:?}", d.win);
             }
             assert!(inside(d.win, c.0 - 32, c.1 - 32) && inside(d.win, c.0 + 32, c.1 + 32), "Jaimi in the window");
         }
+        // never past the screen (only as far as Jaimi itself is, glow included), at any edge or corner: a name that
+        // won't fit outside is moved in by the stage
+        let half = M.s() / 2 + M.margin();
+        for c in [(60, 500), (1860, 500), (900, 60), (900, 1020), (60, 60), (1860, 60), (60, 1020), (1860, 1020)] {
+            let d = dial(c, WA, M, 7);
+            let w = d.win;
+            assert!(
+                w.left >= WA.left.min(c.0 - half)
+                    && w.top >= WA.top.min(c.1 - half)
+                    && w.right <= WA.right.max(c.0 + half)
+                    && w.bottom <= WA.bottom.max(c.1 + half),
+                "{c:?} {w:?}"
+            );
+        }
+        // with room, a name centered over or under its button has room on both sides
+        let open = dial(centers[0], WA, M, 5);
+        assert!(open.win.left <= centers[0].0 - 85 && open.win.right >= centers[0].0 + 85, "{:?}", open.win);
+    }
+
+    #[test]
+    fn the_wheel_brings_the_other_buttons_round() {
+        let shown = |d: &DialGeom, s: i32| -> Vec<usize> {
+            d.slots(s).iter().enumerate().filter(|(_, x)| x.shown).map(|(i, _)| i).collect()
+        };
+        for (c, k) in [((900, 500), 7), ((900, 1080 - 46), 7), ((1920 - 46, 1080 - 46), 5)] {
+            let d = dial(c, WA, M, 12);
+            assert!(d.turns());
+            // the most used first: the first k, the first in the middle
+            assert_eq!(shown(&d, 0), (0..k).collect::<Vec<_>>(), "{c:?}");
+            let mid = d.slots(0)[0].angle;
+            assert!((mid - d.center).abs() < 0.01, "{c:?}");
+            // a turn either way brings in one more and lets one go; twelve turns come back round
+            for s in [1, -1, 5, -7] {
+                let now = shown(&d, s);
+                assert_eq!(now.len(), k, "{c:?} {s}");
+                assert_eq!(shown(&d, s + 12), now);
+            }
+            assert_ne!(shown(&d, 1), shown(&d, -1));
+            // a button moves one slot a turn
+            let (a, b) = (d.slots(0), d.slots(1));
+            for (x, y) in a.iter().zip(&b) {
+                if x.shown && y.shown {
+                    assert!(((x.angle - y.angle).abs() - d.step).abs() < 0.01, "{c:?} {x:?} {y:?}");
+                }
+            }
+            // shown ones never overlap, whatever the turn
+            for s in -6..6 {
+                let on: Vec<Slot> = d.slots(s).into_iter().filter(|x| x.shown).collect();
+                for (i, a) in on.iter().enumerate() {
+                    for b in &on[i + 1..] {
+                        assert!((a.dx - b.dx).hypot(a.dy - b.dy) >= 52.0, "{c:?} {s} {a:?} {b:?}");
+                    }
+                }
+            }
+        }
+        // a whole ring leaves its bottom free: nothing shown straight under Jaimi, and the ring isn't drawn there
+        let d = dial((900, 500), WA, M, 12);
+        for s in -6..6 {
+            assert!(d.slots(s).iter().filter(|x| x.shown).all(|x| !(x.dx.abs() < 30.0 && x.dy > 0.0)));
+        }
+        let gap_mid = d.from + d.span + (360.0 - d.span) / 2.0;
+        assert!((gap_mid.rem_euclid(360.0) - 90.0).abs() < 0.01, "{d:?}");
+        // a corner fan is smaller than it was with seven
+        assert!(dial((1920 - 46, 1080 - 46), WA, M, 12).radius < 150.0);
+    }
+
+    #[test]
+    fn music_arc_follows_the_dial() {
+        let dist = |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).hypot(a.1 - b.1);
+        let check = |c: (i32, i32), want: &dyn Fn(f32, f32) -> bool| {
+            let d = dial(c, WA, M, 7);
+            let a = music_arc(c, &d, WA, M);
+            let pos = |k: f32| {
+                let r = (a.dir + k * a.step).to_radians();
+                (a.radius * r.cos(), a.radius * r.sin())
+            };
+            let (prev, cover, next) = (pos(-1.0), pos(0.0), pos(1.0));
+            assert!(want(cover.0, cover.1), "{c:?} cover at {cover:?}");
+            // clear of every dial button and of each other
+            for b in d.slots(0).iter().filter(|s| s.shown).map(|s| (s.dx, s.dy)) {
+                for p in [prev, cover, next] {
+                    assert!(dist(b, p) >= 24.0 + 30.0, "{c:?} {b:?} {p:?}");
+                }
+            }
+            assert!(dist(prev, cover) >= 24.0 + 28.0 && dist(cover, next) >= 24.0 + 28.0);
+            let b = a.bounds;
+            assert!(
+                b.left >= WA.left && b.top >= WA.top && b.right <= WA.right && b.bottom <= WA.bottom,
+                "{c:?} {b:?}"
+            );
+            (prev, next)
+        };
+        // a whole ring: under it, previous on the left
+        let (prev, next) = check((900, 500), &|x, y| x.abs() < 0.1 && y > 0.0);
+        assert!(prev.0 < next.0);
+        // by the right edge the dial opens left, and so does the music
+        let (prev, next) = check((1920 - 46, 500), &|x, y| x < 0.0 && y.abs() < 0.1);
+        assert!(prev.1 < next.1, "previous above on an upright arc");
+        // in the bottom right corner: up and left
+        check((1920 - 46, 1080 - 46), &|x, y| x < 0.0 && y < 0.0);
+        // a whole ring with no room under it: over it
+        check((900, 1080 - 150), &|x, y| x.abs() < 0.1 && y < 0.0);
     }
 
     #[test]

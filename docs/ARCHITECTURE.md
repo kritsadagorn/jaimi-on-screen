@@ -11,18 +11,33 @@ plan.
    ┌──────────────────────────────────────────────────────────────────────────────────┐
    │ ui/*.slint     the windows: Stage (Jaimi + dial), Bubble, Panel                   │
    │ src/app/       what they do (one App, split by concern)                           │
-   │ src/os/        the operating system: windows, tray, hotkeys, clipboard, voices    │
+   │ src/os/        the operating system: windows, tray, hotkeys, clipboard, voices,   │
+   │                the microphone, the speakers                                      │
    │ src/i18n.rs    English source text, translations from translations/*.po          │
-   └───────┬──────────────┬──────────────┬──────────────┬──────────────┬──────────────┘
-           │              │              │              │              │
-     jaimi-core     jaimi-tools     jaimi-dict     jaimi-memory     jaimi-llm
-     commands,      everyday        dictionary     keyword          the user's
-     schedule,      answers         packs          memory files     own AI
-     notes          (offline)
+   └──────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬──────┘
+          │            │            │            │            │            │            │
+     jaimi-core   jaimi-tools  jaimi-dict   jaimi-memory  jaimi-llm   jaimi-voice  jaimi-speak
+     commands,    everyday     dictionary   keyword       the user's  speech to    Jaimi's own
+     schedule,    answers      packs        memory files  AI, here    text, on     voices: text
+     notes        (offline)                                           this PC      to speech
 ```
 
 The crates have no windows and no operating system code: plain Rust, tested with `cargo test`, reusable by the
-macOS and mobile versions. Only `jaimi-llm` touches the network, and only when the user set up an AI.
+macOS and mobile versions. Only `jaimi-llm` touches the network: when the user chose an AI service, and once, to
+download the AI on this computer when the user asks for it; `jaimi-voice`, once, to download the speech model
+when the user asks for voice typing; and `jaimi-speak`, once, to download Jaimi's own voices. Every download goes
+through `jaimi-fetch`, which pins every file by size and SHA-256 (and reads the zips the engines come in).
+
+Jaimi's own voices (`jaimi-speak`, played by `src/app/own_voice.rs`) are two small ONNX models: Paradee for Thai
+(MakHamTTS) and Kitten TTS 2 nano for English. Their text front ends are ports: MakHam's Thai normaliser and
+dictionary word cutting, Kitten's English normaliser with misaki's pronunciation lists and CMUdict. ONNX Runtime
+comes in the download (its library, out of the official Python package) and is loaded at run time, so the app
+carries none of it. A worker thread makes the sound a few sentences at a time and queues each piece on the
+speakers (waveOut) as soon as it's ready.
+
+The AI on this computer (`jaimi_llm::local`, started from `src/app/local_ai.rs`) is llama.cpp's `llama-server`, run
+by Jaimi only while it is needed: on `127.0.0.1`, a free port, a one-time key, below-normal priority, and on Windows
+in a job object so it ends with Jaimi. Jaimi talks to it like any OpenAI-compatible service, streaming the answer.
 
 | crate | in | out |
 |---|---|---|
@@ -30,7 +45,24 @@ macOS and mobile versions. Only `jaimi-llm` touches the network, and only when t
 | `jaimi-tools` | a question, the time, a random source | an `Answer` (title, body, what to copy) or `None` |
 | `jaimi-dict` | a word | its senses, from a compressed `.jdict` pack |
 | `jaimi-memory` | events (looked up, liked, asked to remember) | small keyword files, `MASTER.md` rules |
-| `jaimi-llm` | a question, settings, memory to share | an answer, or a few keywords for memory |
+| `jaimi-llm` | a question, settings, memory to share | an answer (streamed or whole), or a few keywords for memory; the AI on this computer: model list, download, engine command line |
+| `jaimi-fetch` | a pinned file (URL, size, SHA-256) | the checked file; files read out of a zip |
+| `jaimi-voice` | sound (16 kHz mono) | when speech started and ended (`Listen`), the words (`Recognizer`); the voice pack download |
+| `jaimi-speak` | text, Thai or English, a voice, speed and tone | sound (24 kHz mono), a chunk at a time (`Speaker`); the voice pack download |
+| `jaimi-phone` | one request from the Android app (a command, its folder, the time, the language, the text) | a JSON answer: text, cards, a link, an action for the phone, the next alarm |
+
+## The Android app (`apps/android`)
+
+A Kotlin shell around the same crates. `crates/jaimi-phone` puts `jaimi-core`, `jaimi-tools` (with the skills)
+and `jaimi-memory` behind one JNI call, `Core.call(byte[]): byte[]`: UTF-8 in, JSON out (read with Android's own
+`org.json`), written against the JNI function table directly so it needs no crates outside the workspace. Its
+files are the desktop's (`reminders.txt`, `notes.txt`, `lists.txt`, `skills/`, `memory/`) in the app's private
+folder. The Kotlin side does what only the phone can: Jaimi floating over other apps (`BubbleService`, a
+foreground service, special use), the chat and its cards (`ChatActivity`), the permissions page (`SetupActivity`),
+the alarm clock and notifications (`Alarms.kt`, set again after a restart), the phone's speech-to-text and
+text-to-speech, media keys, and the text-selection menu (Ask Jaimi, Fix keyboard language, Read aloud). The
+sprite and the font come from `assets/`, the icons from `scripts/android-icon.py`. `scripts/build-android.sh`
+builds both halves.
 
 ## What happens when the user types something
 
@@ -42,6 +74,11 @@ macOS and mobile versions. Only `jaimi-llm` touches the network, and only when t
    units, money and so on, answered offline in the question's language.
 3. If no tool knows, and the user set up an AI, the question goes to it (`src/app/ai.rs`), on a thread; the answer
    comes back through `slint::invoke_from_event_loop`. Without an AI, Jaimi says what it can do instead.
+
+**Speaking instead** (`src/app/voice.rs`): the microphone (`os::Mic`, waveIn on Windows) hands each tenth of a
+second to `jaimi_voice::Listen` on its own thread, which closes it after a pause. The speech part goes to the
+`Recognizer` on a worker thread, and the words land in the box for the user to check and send; nothing is sent by
+itself. The model loads while the user speaks and is dropped 3 minutes after the last use.
 
 When the panel has been closed for a while, the conversation is forgotten: at most three keywords go to memory
 (`end_session`), worked out by the AI if there is one, or by simple rules if not.
@@ -63,7 +100,7 @@ at the top of `mod.rs` lists them). Callbacks from the windows reach it through 
 motion pieces (`Reveal`, `Page`).
 
 **Drawing.** Slint's software renderer into Windows layered windows (`src/os/win/`): per-pixel transparency
-without a GPU context, which keeps memory around 15 MB. The cost is CPU per drawn pixel, so windows stay small and
+without a GPU context, which keeps memory around 17 MB. The cost is CPU per drawn pixel, so windows stay small and
 nothing animates while nothing changes. The frosted glass is a blurred copy of the screen behind a card, taken when
 it opens (`src/frost.rs`), kept in memory only while it's open.
 

@@ -219,30 +219,30 @@ fn bases(t: &str) -> Option<Answer> {
     let (n, radix) = 'found: {
         // "hex 255"
         for (w, r) in targets {
-            if let Some(rest) = t.strip_prefix(w) {
-                if rest.starts_with(' ') {
-                    if let Some(n) = read(rest) {
-                        break 'found (n, *r);
-                    }
-                }
+            if let Some(rest) = t.strip_prefix(w)
+                && rest.starts_with(' ')
+                && let Some(n) = read(rest)
+            {
+                break 'found (n, *r);
             }
         }
         // "255 to hex", "0xff in binary", "255 เป็นฐานสอง"
         for sep in [" to ", " in ", " as ", " เป็น", " แปลงเป็น"] {
             if let Some((a, b)) = t.split_once(sep) {
                 let b = b.trim();
-                if let Some((_, r)) = targets.iter().find(|(w, _)| b == *w) {
-                    if let Some(n) = read(a) {
-                        break 'found (n, *r);
-                    }
+                if let Some((_, r)) = targets.iter().find(|(w, _)| b == *w)
+                    && let Some(n) = read(a)
+                {
+                    break 'found (n, *r);
                 }
             }
         }
         // a bare 0x / 0b / 0o number: show it in decimal
-        if matches!(t.get(..2), Some("0x" | "0b" | "0o")) && !t.contains(' ') {
-            if let Some(n) = read(t) {
-                break 'found (n, 10);
-            }
+        if matches!(t.get(..2), Some("0x" | "0b" | "0o"))
+            && !t.contains(' ')
+            && let Some(n) = read(t)
+        {
+            break 'found (n, 10);
         }
         return None;
     };
@@ -356,7 +356,7 @@ mod tests {
         assert_eq!(title(En, "forgot my password"), "<none>");
         // every kind of character, even when the 8 come from a generator that always says the same
         let mut same = || 42u64;
-        let mut ctx = Ctx { lang: En, now: 0, offset: 0, random: &mut same };
+        let mut ctx = Ctx { lang: En, now: 0, offset: 0, random: &mut same, known: &Default::default() };
         let pw = crate::run("password 8", &mut ctx).unwrap().title;
         assert_eq!(pw.len(), 8);
         for set in ["abcdefghijkmnopqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!@#$%^&*-_=+?"] {
@@ -364,7 +364,7 @@ mod tests {
         }
         // and a generator stuck in the uneven top of its range still gives an answer
         let mut top = || u64::MAX;
-        let mut ctx = Ctx { lang: En, now: 0, offset: 0, random: &mut top };
+        let mut ctx = Ctx { lang: En, now: 0, offset: 0, random: &mut top, known: &Default::default() };
         assert!(crate::run("uuid", &mut ctx).is_some());
     }
 }

@@ -134,17 +134,19 @@ mod tests {
         assert_eq!(fill("{oops", &[]), "{oops");
     }
 
-    /// The text of every `marker"…"` string literal in `src` (escapes `\"`, `\\`, `\n` resolved). The marker must
-    /// start a word: the `tr!("` in `include_str!("` is not one.
+    /// The text of every `marker"…"` string literal in `src` (escapes `\"`, `\\`, `\n` resolved), also when
+    /// rustfmt put the literal on the next line. The marker must start a word: the `tr!(` in `include_str!(` is not
+    /// one.
     fn literals(src: &str, marker: &str) -> Vec<String> {
         let mut out = vec![];
         let mut rest = src;
         while let Some(i) = rest.find(marker) {
             let starts_word = !rest[..i].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_');
-            rest = &rest[i + marker.len()..];
-            if !starts_word {
+            rest = rest[i + marker.len()..].trim_start();
+            if !starts_word || !rest.starts_with('"') {
                 continue;
             }
+            rest = &rest[1..];
             let mut s = String::new();
             let mut chars = rest.char_indices();
             while let Some((_, c)) = chars.next() {
@@ -195,10 +197,10 @@ mod tests {
             let src = std::fs::read_to_string(&p).unwrap();
             // the tests' own examples aren't app text
             let src = src.split("#[cfg(test)]").next().unwrap_or("");
-            found.extend(literals(&code(src), "tr!(\""));
+            found.extend(literals(&code(src), "tr!("));
         }
         for p in slint {
-            found.extend(literals(&code(&std::fs::read_to_string(&p).unwrap()), "@tr(\""));
+            found.extend(literals(&code(&std::fs::read_to_string(&p).unwrap()), "@tr("));
         }
         found.sort();
         found.dedup();

@@ -326,6 +326,33 @@ fn key_input(vk: u16, up: bool) -> INPUT {
     }
 }
 
+/// Press a media key for the user: play/pause, next, volume. Whatever is playing gets it (Spotify, a browser).
+pub fn media_key(m: jaimi_core::Media) -> bool {
+    use jaimi_core::Media;
+    let vk: u16 = match m {
+        Media::PlayPause => 0xB3,
+        Media::Next => 0xB0,
+        Media::Previous => 0xB1,
+        Media::Mute => 0xAD,
+        Media::VolumeDown => 0xAE,
+        Media::VolumeUp => 0xAF,
+    };
+    // the volume keys move by 2 % a press
+    let presses = if matches!(m, Media::VolumeUp | Media::VolumeDown) { 5 } else { 1 };
+    let mut inputs = vec![];
+    for _ in 0..presses {
+        let (mut down, mut up) = (key_input(vk, false), key_input(vk, true));
+        // KEYEVENTF_EXTENDEDKEY
+        unsafe {
+            down.Anonymous.ki.dwFlags |= 1;
+            up.Anonymous.ki.dwFlags |= 1;
+        }
+        inputs.extend([down, up]);
+    }
+    let sent = unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32) };
+    sent as usize == inputs.len()
+}
+
 /// The text selected in the app the user is in: press Ctrl+C for them, wait for the clipboard to change,
 /// read it, and put back what the clipboard held before (when that was text). `None` if nothing was selected.
 pub fn copy_selection(done: impl FnOnce(Option<String>) + 'static) {
@@ -404,10 +431,6 @@ pub fn open(target: &str) {
     let op = wide("open");
     let t = wide(target);
     unsafe { ShellExecuteW(null_mut(), op.as_ptr(), t.as_ptr(), null(), null(), SW_SHOWNORMAL) };
-}
-
-pub fn open_voice_settings() {
-    open("ms-settings:speech");
 }
 
 /// Windows is set to dark mode for apps.
@@ -510,6 +533,11 @@ pub fn set_secret(name: &str, key: &str) -> bool {
 
 pub fn data_dir() -> PathBuf {
     std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("Jaimi")
+}
+
+/// Big files that can be downloaded again (voice packs): `%LOCALAPPDATA%\Jaimi`, which doesn't roam.
+pub fn local_data_dir() -> PathBuf {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).map_or_else(data_dir, |p| p.join("Jaimi"))
 }
 
 /// Seconds east of UTC right now (follows daylight saving and the user's settings).

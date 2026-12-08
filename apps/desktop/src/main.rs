@@ -12,6 +12,7 @@ mod geo;
 mod i18n;
 mod icons;
 mod os;
+mod recall;
 mod snap;
 mod sound;
 mod sprite;

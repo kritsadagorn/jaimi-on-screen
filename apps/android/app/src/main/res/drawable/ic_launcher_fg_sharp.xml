@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the pixel-art foreground scaled without smoothing, so it stays sharp on every screen -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/ic_launcher_fg" android:filter="false" android:antialias="false" />

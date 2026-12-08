@@ -25,7 +25,16 @@ pub struct Config {
     pub learn: bool,
     /// Send fav and note with AI questions.
     pub share_memory: bool,
+    /// Pick up what the user says about themselves in passing (an allergy, a birthday, a name) into note.txt.
+    pub notice: bool,
     pub speak_answers: bool,
+    /// The voices to read aloud with (Windows' voice id; empty = the first one in that language).
+    pub voice_th: String,
+    pub voice_en: String,
+    /// Reading speed: 1 is normal.
+    pub speech_rate: f64,
+    /// Voice pitch: 1 is the voice's own; higher sounds brighter and cuter.
+    pub voice_pitch: f64,
     /// Out on the screen and left alone for a few seconds: go back into the nearest edge.
     pub auto_tuck: bool,
     /// Frosted glass: a blurred copy of what's behind the panel and bubbles (kept in memory while they're open).
@@ -34,6 +43,8 @@ pub struct Config {
     pub fps: u32,
     /// A short chime when Jaimi opens.
     pub start_sound: bool,
+    /// What plays in other apps: the song under the dial, headphones while it plays.
+    pub music: bool,
     /// The hello bubble (which offers to open with Windows) was shown once.
     pub welcomed: bool,
     pub ai: Ai,
@@ -42,8 +53,10 @@ pub struct Config {
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Ai {
-    /// "" (off), "claude" or "openai"
+    /// "" (off), "local" (on this computer), "claude" or "openai"
     pub provider: String,
+    /// The model on this computer (`jaimi_llm::local::MODELS`); empty = the first.
+    pub local_model: String,
     /// empty = the provider's default
     pub model: String,
     /// OpenAI-compatible only, e.g. http://localhost:11434/v1 for Ollama
@@ -63,11 +76,17 @@ impl Default for Config {
             hidden: false,
             learn: true,
             share_memory: true,
+            notice: true,
             speak_answers: false,
+            voice_th: String::new(),
+            voice_en: String::new(),
+            speech_rate: 1.0,
+            voice_pitch: 1.0,
             auto_tuck: true,
             glass_blur: true,
             fps: 60,
             start_sound: true,
+            music: true,
             welcomed: false,
             ai: Ai::default(),
         }
@@ -109,6 +128,13 @@ impl Dirs {
     }
     pub fn notes(&self) -> PathBuf {
         self.data.join("notes.txt")
+    }
+    pub fn lists(&self) -> PathBuf {
+        self.data.join("lists.txt")
+    }
+    /// The user's own skills, one recipe file each (`jaimi_tools::skill`).
+    pub fn skills(&self) -> PathBuf {
+        self.data.join("skills")
     }
     /// The first dictionary pack found next to the program or in the data folder.
     pub fn dictionary(&self) -> Option<PathBuf> {

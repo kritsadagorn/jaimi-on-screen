@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="482" viewBox="0 0 1000 482" font-family="'Segoe UI', 'Leelawadee UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, 'Noto Sans Thai', sans-serif">
+<rect x="1.5" y="1.5" width="997" height="479" rx="26" fill="#2b2930" stroke="#3f3b45" stroke-width="3"/>
+<text x="32" y="50" font-size="24" font-weight="600" fill="#f7f0f3">Memory while in use</text>
+<text x="32" y="80" font-size="16" fill="#a99fa6">Only Jaimi itself stays in memory. The rest load when you use them and are let go minutes later.</text>
+<rect x="32" y="103" width="14" height="14" rx="3" fill="#d9778f"/>
+<text x="54" y="115" font-size="15" fill="#a99fa6">Always running</text>
+<rect x="220" y="103" width="14" height="14" rx="3" fill="#857d86"/>
+<text x="242" y="115" font-size="15" fill="#a99fa6">Only while you use it</text>
+<line x1="372" y1="150" x2="372" y2="412" stroke="#3f3b45" stroke-width="2"/>
+<text x="32" y="171" font-size="17" fill="#f7f0f3">Jaimi itself, idle</text>
+<rect x="372" y="154" width="4.0" height="22" rx="4" fill="#d9778f"/>
+<text x="388.0" y="171" font-size="17" font-weight="600" fill="#f7f0f3">17 MB</text>
+<text x="32" y="217" font-size="17" fill="#f7f0f3">Voice typing (Thai)</text>
+<rect x="372" y="200" width="33.1" height="22" rx="4" fill="#857d86"/>
+<text x="417.1" y="217" font-size="17" font-weight="600" fill="#f7f0f3">0.3 GB</text>
+<text x="32" y="263" font-size="17" fill="#f7f0f3">Jaimi's own voices</text>
+<rect x="372" y="246" width="54.1" height="22" rx="4" fill="#857d86"/>
+<text x="438.1" y="263" font-size="17" font-weight="600" fill="#f7f0f3">0.5 GB</text>
+<text x="32" y="309" font-size="17" fill="#f7f0f3">AI on this computer: Qwen3.5 0.8B</text>
+<rect x="372" y="292" width="95.5" height="22" rx="4" fill="#857d86"/>
+<text x="479.5" y="309" font-size="17" font-weight="600" fill="#f7f0f3">0.9 GB</text>
+<text x="32" y="355" font-size="17" fill="#f7f0f3">AI on this computer: Qwen3.5 2B</text>
+<rect x="372" y="338" width="208.1" height="22" rx="4" fill="#857d86"/>
+<text x="592.1" y="355" font-size="17" font-weight="600" fill="#f7f0f3">1.9 GB</text>
+<text x="32" y="401" font-size="17" fill="#f7f0f3">AI on this computer: Typhoon 2.5 4B</text>
+<rect x="372" y="384" width="508.0" height="22" rx="4" fill="#857d86"/>
+<text x="892.0" y="401" font-size="17" font-weight="600" fill="#f7f0f3">4.7 GB</text>
+<text x="32" y="456" font-size="14" fill="#a99fa6">Peak memory, Ryzen 5 4600HS laptop. The AI rows include the model file the system keeps cached.</text>
+</svg>

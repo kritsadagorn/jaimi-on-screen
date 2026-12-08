@@ -27,6 +27,16 @@ pub enum Kind {
     Panel,
 }
 
+/// How to read aloud with Jaimi's voices: the chosen ones (empty = the first in that language), the speed and the
+/// pitch (1 = the voice's own).
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct SpeechPrefs {
+    pub thai: String,
+    pub english: String,
+    pub rate: f64,
+    pub pitch: f64,
+}
+
 /// Physical screen rectangle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Rect {
@@ -49,8 +59,29 @@ pub enum OsEvent {
     /// A panel window lost focus.
     Deactivated(Kind),
     SpeechDone(u64),
+    /// The song playing in some app changed, or stopped (None: nothing that says what it plays).
+    Music(Option<NowPlaying>),
+    /// The computer's volume after the music ring changed it, in percent (0 when muted).
+    Volume(u8),
     /// Windows is signing out or shutting down: save now, there's no later.
     Quit,
+}
+
+/// Side of the square cover picture in `NowPlaying` (px).
+pub const COVER: u32 = 64;
+
+/// What an app (Spotify, a browser tab, ...) says it is playing.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct NowPlaying {
+    pub title: String,
+    /// may be empty (a video with no channel name)
+    pub artist: String,
+    /// the app, as people call it: "Spotify", "Chrome"
+    pub app: String,
+    /// playing (not paused or stopped)
+    pub playing: bool,
+    /// the cover, `COVER` x `COVER` RGBA, when the app gives one
+    pub cover: Option<Vec<u8>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,16 +94,19 @@ pub enum Hotkey {
     Speak,
     /// Ctrl+Alt+K: the selected text was typed with the wrong keyboard layout (Thai / English): type it again
     Fix,
+    /// Ctrl+Alt+Space: voice typing (again: stop listening)
+    Talk,
 }
 
 impl Hotkey {
-    pub const ALL: [Hotkey; 4] = [Hotkey::Ask, Hotkey::Lookup, Hotkey::Speak, Hotkey::Fix];
+    pub const ALL: [Hotkey; 5] = [Hotkey::Ask, Hotkey::Lookup, Hotkey::Speak, Hotkey::Fix, Hotkey::Talk];
     pub fn label(self) -> &'static str {
         match self {
             Hotkey::Ask => "Ctrl+Alt+J",
             Hotkey::Lookup => "Ctrl+Alt+D",
             Hotkey::Speak => "Ctrl+Alt+S",
             Hotkey::Fix => "Ctrl+Alt+K",
+            Hotkey::Talk => "Ctrl+Alt+Space",
         }
     }
     #[cfg_attr(not(windows), allow(dead_code))]
@@ -82,6 +116,8 @@ impl Hotkey {
             Hotkey::Lookup => b'D',
             Hotkey::Speak => b'S',
             Hotkey::Fix => b'K',
+            // the virtual-key code of the space bar
+            Hotkey::Talk => b' ',
         }
     }
 }

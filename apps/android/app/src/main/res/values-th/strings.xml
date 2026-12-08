@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ไจ๋มิ</string>
+    <string name="menu_ask">ถามไจ๋มิ</string>
+    <string name="menu_fix">แก้ภาษาคีย์บอร์ด</string>
+    <string name="menu_speak">อ่านออกเสียง</string>
+
+    <string name="chat_hint">พิมพ์คุยกับไจ๋มิ</string>
+    <string name="send">ส่ง</string>
+    <string name="listening">กำลังฟัง</string>
+    <string name="mic">พูดแทนพิมพ์</string>
+    <string name="settings">ตั้งค่า</string>
+    <string name="copy">คัดลอก</string>
+    <string name="copied">คัดลอกแล้ว</string>
+    <string name="hello">สวัสดี ไจ๋มิเอง ลองพิมพ์: ตั้งเวลา 5 นาที, เตือนกินยา 2 ทุ่ม, vat 5000, เพิ่มนมในรายการซื้อของ</string>
+    <string name="no_speech">เครื่องนี้ไม่มีระบบแปลงเสียงเป็นข้อความ</string>
+    <string name="speech_error">ฟังไม่ทัน ลองพูดใหม่อีกครั้ง</string>
+    <string name="no_tts">เครื่องนี้ไม่มีเสียงอ่าน</string>
+    <string name="fixed_copied">แก้แล้ว คัดลอกไว้ให้</string>
+    <string name="need_overlay">อนุญาต แสดงบนแอปอื่น ก่อนนะ</string>
+
+    <string name="setup_title">สิทธิ์ที่ไจ๋มิใช้</string>
+    <string name="setup_intro">ไจ๋มิขอสิทธิ์บางอย่างเพื่อลอยอยู่บนจอและเตือนได้ตรงเวลา แต่ละข้อบอกไว้ว่าใช้ทำอะไร</string>
+    <string name="perm_overlay">แสดงบนแอปอื่น</string>
+    <string name="perm_overlay_why">ไจ๋มิลอยอยู่บนจอ แตะเพื่อคุยได้จากทุกแอป</string>
+    <string name="perm_notify">การแจ้งเตือน</string>
+    <string name="perm_notify_why">แจ้งเมื่อครบเวลาที่จับไว้และเมื่อถึงเวลาเตือน</string>
+    <string name="perm_exact">เตือนตรงเวลา</string>
+    <string name="perm_exact_why">ให้การเตือนดังตรงนาที ไม่เลื่อนออกไป</string>
+    <string name="perm_battery">ทำงานเบื้องหลัง</string>
+    <string name="perm_battery_why">โหมดประหยัดแบตจะไม่ปิดไจ๋มิหรือเลื่อนการเตือน</string>
+    <string name="perm_mic">ไมโครโฟน</string>
+    <string name="perm_mic_why">พูดแทนพิมพ์ ใช้เฉพาะตอนกดปุ่มไมค์</string>
+    <string name="allowed">อนุญาตแล้ว</string>
+    <string name="not_yet">ยังไม่ได้อนุญาต</string>
+    <string name="allow">อนุญาต</string>
+    <string name="autostart_title">มือถือบางยี่ห้อต้องตั้งเพิ่ม</string>
+    <string name="autostart_text">Xiaomi, OPPO, vivo, Huawei และบางยี่ห้อ ต้องเปิด Autostart (เริ่มอัตโนมัติ) ให้ไจ๋มิในหน้าตั้งค่าแอปด้วย</string>
+    <string name="open_app_settings">เปิดหน้าตั้งค่าแอป</string>
+    <string name="start_on_boot">เปิดไจ๋มิเมื่อเปิดเครื่อง</string>
+    <string name="bubble_on">ให้ไจ๋มิลอยบนจอ</string>
+    <string name="bubble_off">เก็บไจ๋มิ</string>
+    <string name="done">ไปหน้าคุย</string>
+
+    <string name="bubble_channel">ไจ๋มิบนจอ</string>
+    <string name="bubble_note">ไจ๋มิอยู่บนจอ แตะไจ๋มิเพื่อคุย</string>
+    <string name="reminder_channel">จับเวลาและเตือน</string>
+</resources>

@@ -67,15 +67,15 @@ pub fn positions(s: &str) -> Vec<(f64, usize, usize)> {
             continue;
         }
         let prev_alnum = s[..i].chars().next_back().is_some_and(|c| c.is_ascii_alphanumeric() || c == '.');
-        if !prev_alnum && s.as_bytes()[i].is_ascii_digit() {
-            if let Some((v, used)) = lead(&s[i..]) {
-                // "-5" stays negative
-                let neg =
-                    s[..i].ends_with('-') && s[..i.saturating_sub(1)].chars().next_back().is_none_or(|c| c == ' ');
-                out.push((if neg { -v } else { v }, i, i + used));
-                i += used.max(1);
-                continue;
-            }
+        if !prev_alnum
+            && s.as_bytes()[i].is_ascii_digit()
+            && let Some((v, used)) = lead(&s[i..])
+        {
+            // "-5" stays negative
+            let neg = s[..i].ends_with('-') && s[..i.saturating_sub(1)].chars().next_back().is_none_or(|c| c == ' ');
+            out.push((if neg { -v } else { v }, i, i + used));
+            i += used.max(1);
+            continue;
         }
         i += 1;
     }

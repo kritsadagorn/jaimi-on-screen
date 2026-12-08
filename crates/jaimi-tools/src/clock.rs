@@ -271,10 +271,11 @@ pub(crate) fn time_in(t: &str) -> Option<(i64, usize, usize)> {
             }
         }
         let starts = prev.is_none_or(|c| !c.is_ascii_alphanumeric() && c != '.' && c != ':' && c != '/');
-        if starts && rest.as_bytes()[0].is_ascii_digit() {
-            if let Some((mins, used)) = clock_at(rest) {
-                return Some((mins, i, i + used));
-            }
+        if starts
+            && rest.as_bytes()[0].is_ascii_digit()
+            && let Some((mins, used)) = clock_at(rest)
+        {
+            return Some((mins, i, i + used));
         }
         i += rest.chars().next().map_or(1, char::len_utf8);
     }
@@ -334,14 +335,156 @@ fn span(secs: i64, lang: Lang) -> String {
     }
 }
 
+/// "ตอนนี้กี่โมง", "what time is it": this computer's clock, never a guess. Also "ตอนนี้ 12 ไม่ใช่เหรอ" (checking
+/// the time someone said).
+fn time_here(t: &str, ctx: &Ctx) -> Option<Answer> {
+    let mut th: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    loop {
+        let before = th.len();
+        for p in ["อะ", "อ่ะ", "ล่ะ", "ละ", "เนี่ย", "จ๊ะ", "จ้ะ", "ครับ", "ค่ะ", "คะ", "นะ", "หน่อย", "?"]
+        {
+            if let Some(r) = th.strip_suffix(p) {
+                th = r.to_string();
+            }
+        }
+        for p in ["แล้วตอนนี้", "ตกลงตอนนี้", "ตอนนี้มัน", "ขอ", "ช่วย"]
+        {
+            if let Some(r) = th.strip_prefix(p) {
+                th = format!("ตอนนี้{}", r.strip_prefix("ตอนนี้").unwrap_or(r));
+            }
+        }
+        if th.len() == before {
+            break;
+        }
+    }
+    let th = th.replace("ตอนนี้เวลา", "ตอนนี้").replace("เวลาตอนนี้", "ตอนนี้");
+    let asks_th = [
+        "กี่โมง",
+        "กี่โมงแล้ว",
+        "ตอนนี้กี่โมง",
+        "ตอนนี้กี่โมงแล้ว",
+        "ตอนนี้กี่ทุ่ม",
+        "กี่ทุ่มแล้ว",
+        "ตอนนี้เท่าไหร่",
+        "ตอนนี้",
+        "บอกเวลา",
+        "ดูเวลา",
+        "เวลาเท่าไหร่",
+        "เวลากี่โมง",
+        "ตอนนี้ตีกี่",
+        "ตีกี่แล้ว",
+    ]
+    .contains(&th.as_str());
+    let en = t.trim_end_matches(['?', '.', '!', ' ']);
+    let en = en.strip_suffix(" now").unwrap_or(en);
+    let asks_en = [
+        "what time is it",
+        "what's the time",
+        "whats the time",
+        "what is the time",
+        "time",
+        "the time",
+        "current time",
+        "time now",
+        "tell me the time",
+        "what time",
+        "do you know what time it is",
+        "what time is it right",
+    ]
+    .contains(&en);
+    // checking a time: "ตอนนี้ 12 ไม่ใช่เหรอ", "isn't it 12 now"
+    let said = th
+        .strip_prefix("ตอนนี้")
+        .and_then(|r| {
+            ["ไม่ใช่เหรอ", "ไม่ใช่หรอ", "ไม่ใช่หรือ", "ใช่ไหม", "ใช่มั้ย", "หรือเปล่า", "รึเปล่า", "แล้วไม่ใช่เหรอ", "แล้วใช่ไหม"]
+                .iter()
+                .find_map(|q| r.strip_suffix(q))
+        })
+        .or_else(|| ["isn't it ", "isnt it ", "is it "].iter().find_map(|p| en.strip_prefix(p)))
+        .and_then(said_hour);
+    if !asks_th && !asks_en && said.is_none() {
+        return None;
+    }
+    let wall = ctx.now + i64::from(ctx.offset);
+    let hour = wall.rem_euclid(86_400) / 3600;
+    let right = said.map(|h| h % 12 == hour % 12);
+    let body = match (ctx.lang, right) {
+        (Lang::Th, Some(true)) => format!("ใช่แล้ว ตามนาฬิกาในเครื่องนี้ · {}", day_label(wall, Lang::Th)),
+        (Lang::Th, _) => format!("ตามนาฬิกาในเครื่องนี้ · {}", day_label(wall, Lang::Th)),
+        (Lang::En, Some(true)) => format!("Yes, by this computer's clock · {}", day_label(wall, Lang::En)),
+        (Lang::En, _) => format!("By this computer's clock · {}", day_label(wall, Lang::En)),
+    };
+    Some(Answer::new(hhmm(wall), body, hhmm(wall)))
+}
+
+/// The hour in "12", "12 โมง", "บ่ายโมง", "3 ทุ่ม", "12:30", "12 o'clock".
+fn said_hour(s: &str) -> Option<i64> {
+    let s = s.trim().trim_end_matches("แล้ว").trim();
+    if let Some((mins, ..)) = time_in(s) {
+        return Some(mins / 60);
+    }
+    let s = s.trim_end_matches(" o'clock").trim_end_matches("โมง").trim_end_matches("นาฬิกา").trim();
+    let n: i64 = s.parse().ok()?;
+    (0..=24).contains(&n).then_some(n)
+}
+
+/// "อีกกี่ชั่วโมงจะเที่ยงคืน", "how long until 6pm": from this computer's clock to the next time it shows that.
+fn until(t: &str, ctx: &Ctx) -> Option<Answer> {
+    let th: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    let asks_th = ["อีกกี่ชั่วโมง", "อีกกี่นาที", "อีกนานไหม", "อีกนานแค่ไหน", "อีกนานเท่าไหร่", "เหลืออีกกี่ชั่วโมง", "เหลือเวลาอีกเท่าไหร่"]
+        .iter()
+        .any(|w| th.contains(w))
+        && ["จะ", "ถึง", "ก่อน"].iter().any(|w| th.contains(w));
+    let asks_en = [
+        "how long until",
+        "how long till",
+        "how long is it until",
+        "how many hours until",
+        "how many hours till",
+        "how many minutes until",
+        "how many minutes till",
+        "hours until",
+        "minutes until",
+        "time until",
+        "time left until",
+    ]
+    .iter()
+    .any(|w| t.contains(w));
+    if !asks_th && !asks_en {
+        return None;
+    }
+    let (mins, ..) = time_in(t)?;
+    let wall = ctx.now + i64::from(ctx.offset);
+    let today = wall.div_euclid(86_400) * 86_400;
+    let mut at = today + mins * 60;
+    if at <= wall {
+        at += 86_400;
+    }
+    let left = (at - wall) / 60 * 60;
+    let lang = ctx.lang;
+    let body = match lang {
+        Lang::Th => format!("ถึง {} ({}) · ตอนนี้ {}", hhmm(at), day_label(at, lang), hhmm(wall)),
+        Lang::En => format!("Until {} ({}) · now {}", hhmm(at), day_label(at, lang), hhmm(wall)),
+    };
+    Some(Answer::new(span(left, lang), body, span(left, lang)))
+}
+
 pub(crate) fn run(q: &Query, ctx: &mut Ctx) -> Option<Answer> {
     let t = q.text.as_str();
+    if cities_in(t).is_empty()
+        && let Some(a) = until(t, ctx)
+    {
+        return Some(a);
+    }
     // "how long is the flight to Tokyo" is not a clock question
     let travel = ["how long", "flight", "fly ", "travel", "trip", "เดินทาง", "บิน", "เที่ยว", "นานไหม", "นานแค่ไหน"];
     if travel.iter().any(|w| t.contains(w)) {
         return None;
     }
     let cities = cities_in(t);
+    if cities.is_empty() {
+        return time_here(t, ctx);
+    }
     let first = *cities.first()?;
     let at = time_in(t);
     let words = t.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| matches!(w, "time" | "timezone" | "clock"));
@@ -433,6 +576,36 @@ mod tests {
         assert_eq!(title(En, "auckland time"), "16:00");
         assert_eq!(title(Th, "เวลาที่ลอสแอนเจลิส"), "19:00");
         assert_eq!(title(En, "india time"), "08:30");
+    }
+
+    /// No city: this computer's clock (the test clock reads 10:00 in Bangkok), never the AI's guess.
+    #[test]
+    fn time_here() {
+        for q in [
+            "ตอนนี้กี่โมง",
+            "กี่โมงแล้วอะ",
+            "ตอนนี้กี่โมงแล้วครับ",
+            "บอกเวลาหน่อย",
+            "ตอนนี้เวลาเท่าไหร่",
+            "what time is it?",
+            "what's the time now",
+        ] {
+            assert_eq!(title(Th, q), "10:00", "{q}");
+        }
+        let a = ask(Th, "ตอนนี้มัน 12 ไม่ใช่เหรอ").unwrap();
+        assert_eq!((a.title.as_str(), a.body.as_str()), ("10:00", "ตามนาฬิกาในเครื่องนี้ · ส. 5 ธ.ค."));
+        assert_eq!(ask(Th, "ตอนนี้ 10 โมงใช่ไหม").unwrap().body, "ใช่แล้ว ตามนาฬิกาในเครื่องนี้ · ส. 5 ธ.ค.");
+        assert_eq!(ask(En, "isn't it 10 now?").unwrap().body, "Yes, by this computer's clock · Sat 5 Dec");
+        // the test clock: 10:00 in Bangkok
+        assert_eq!(title(Th, "อีกกี่ชั่วโมงจะเที่ยงคืน"), "14 ชั่วโมง");
+        assert_eq!(ask(Th, "อีกกี่นาทีจะ 10:45").unwrap().body, "ถึง 10:45 (ส. 5 ธ.ค.) · ตอนนี้ 10:00");
+        assert_eq!(title(En, "how many hours until 6pm?"), "8 hours");
+        assert_eq!(title(En, "how long until 9am"), "23 hours", "tomorrow's 9:00");
+        assert_eq!(title(Th, "อีกนานไหมจะถึงบ่าย 3"), "5 ชั่วโมง");
+        for q in ["กี่โมงดี", "ตอนนี้ทำอะไรอยู่", "time management tips", "นัดกี่โมง"]
+        {
+            assert_eq!(title(Th, q), "<none>", "{q}");
+        }
     }
 
     #[test]

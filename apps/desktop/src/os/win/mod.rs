@@ -3,11 +3,17 @@
 //! That gives truly transparent windows (no black box), keeps transparent pixels click-through, and loads no
 //! OpenGL driver, which is most of what made the first build use 130 MB.
 
+mod child;
+mod mic;
+mod music;
 mod shell;
-mod tts;
+mod sound;
 
+pub use child::{quiet_child, tie_to_app};
+pub use mic::Mic;
+pub use music::{music_press, music_volume, watch_music};
 pub use shell::*;
-pub use tts::{speak, stop_speaking, voices};
+pub use sound::SoundOut;
 
 use super::{Kind, OsEvent, emit};
 use slint::platform::software_renderer::{PremultipliedRgbaColor, SoftwareRenderer};
@@ -110,6 +116,56 @@ pub fn focus(window: &slint::Window) {
     }
 }
 
+/// Whether another program's window sits over a good part of `window` (the bubble steps behind whatever the user
+/// clicked next, so it can be open and out of sight).
+pub fn is_covered(window: &slint::Window) -> bool {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+    use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GW_HWNDPREV, GWL_EXSTYLE, GetWindow, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
+        IsWindowVisible, WS_EX_TRANSPARENT,
+    };
+    let Some(w) = find(window) else { return false };
+    if !w.visible.get() {
+        return false;
+    }
+    let rect = |h: HWND| {
+        let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        unsafe { GetWindowRect(h, &mut r) };
+        r
+    };
+    let me = rect(w.hwnd);
+    let area = i64::from(me.right - me.left) * i64::from(me.bottom - me.top);
+    if area <= 0 {
+        return false;
+    }
+    let ours = unsafe { GetCurrentProcessId() };
+    // the windows above the bubble, nearest first
+    let mut h = unsafe { GetWindow(w.hwnd, GW_HWNDPREV) };
+    while !h.is_null() {
+        let shown = unsafe { IsWindowVisible(h) != 0 && IsIconic(h) == 0 };
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(h, &mut pid) };
+        // click-through overlays and hidden app windows (other desktops, suspended apps) don't hide anything
+        let see_through = unsafe { GetWindowLongW(h, GWL_EXSTYLE) as u32 & WS_EX_TRANSPARENT != 0 };
+        let mut cloaked = 0u32;
+        unsafe {
+            DwmGetWindowAttribute(h, DWMWA_CLOAKED as u32, (&mut cloaked as *mut u32).cast(), size_of::<u32>() as u32)
+        };
+        if shown && pid != ours && !see_through && cloaked == 0 {
+            let o = rect(h);
+            let wide = i64::from(me.right.min(o.right) - me.left.max(o.left)).max(0);
+            let tall = i64::from(me.bottom.min(o.bottom) - me.top.max(o.top)).max(0);
+            if wide * tall * 4 > area {
+                return true;
+            }
+        }
+        h = unsafe { GetWindow(h, GW_HWNDPREV) };
+    }
+    false
+}
+
 /// A copy of the screen inside `r` (physical pixels), RGBA. Only for frosted glass behind a card that is about to
 /// open: it stays in memory while the card is open and is never saved or sent anywhere.
 pub fn capture(r: super::Rect) -> Option<Vec<u8>> {
@@ -140,7 +196,7 @@ pub fn capture(r: super::Rect) -> Option<Vec<u8>> {
                 // SAFETY: the DIB holds w*h 32-bit pixels (BGRX)
                 let src = std::slice::from_raw_parts(bits as *const u8, (w * h * 4) as usize);
                 let mut v = Vec::with_capacity(src.len());
-                for p in src.chunks_exact(4) {
+                for p in src.as_chunks::<4>().0 {
                     v.extend_from_slice(&[p[2], p[1], p[0], 255]);
                 }
                 out = Some(v);

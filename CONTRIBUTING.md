@@ -7,7 +7,7 @@ users, how the code is laid out, and step-by-step guides for the changes people 
 
 Every change keeps these. A pull request that breaks one will be asked to change, however useful it is.
 
-1. **Light.** About 15 MB of memory and close to 0% CPU while idle; the program under 10 MB. Nothing runs on a timer
+1. **Light.** About 17 MB of memory and 0.05% of one core while idle; the program about 11 MB. Nothing runs on a timer
    faster than it needs to. Measure before and after a change that could affect this (Task Manager is enough).
 2. **Private.** No telemetry, no accounts, no server of ours. Nothing leaves the computer unless the user turned on
    an AI with their own key, and then only the question and what they chose to share. Memory stays a few keywords
@@ -20,7 +20,7 @@ Every change keeps these. A pull request that breaks one will be asked to change
 
 ## Getting started
 
-[Rust](https://rustup.rs) 1.85 or newer. On Linux the app runs through winit for working on the UI; the real
+[Rust](https://rustup.rs) 1.90 or newer. On Linux the app runs through winit for working on the UI; the real
 target today is Windows (see [README](README.md#building) for building `jaimi.exe` from Linux or WSL).
 
 ```bash
@@ -51,7 +51,10 @@ CI runs the same on Linux and Windows.
 | `crates/jaimi-tools` | everyday tools: money, dates, time zones, units, numbers, text, code, design, health |
 | `crates/jaimi-dict` | the dictionary pack format and look-ups |
 | `crates/jaimi-memory` | keyword memory files |
-| `crates/jaimi-llm` | the user's own AI (Claude, OpenAI-compatible) |
+| `crates/jaimi-llm` | the AI: on this computer (llama.cpp engine and models), or the user's own (Claude, OpenAI-compatible) |
+| `crates/jaimi-fetch` | downloads pinned by SHA-256, reading zips |
+| `crates/jaimi-voice` | speech to text on the user's computer (Thai), the voice pack download |
+| `crates/jaimi-speak` | Jaimi's own voices: Thai and English text to speech on the user's computer, their download |
 | `apps/desktop` | the app: windows (Slint, in `ui/`), what they do (`src/app/`), the operating system (`src/os/`) |
 
 The crates know nothing about windows or the operating system, so they are tested with plain `cargo test`, and

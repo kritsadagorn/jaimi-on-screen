@@ -27,7 +27,7 @@ fn main() {
     };
     let mut answer = |q: &str| {
         let lang = if th || q.chars().any(|c| ('\u{0E00}'..='\u{0E7F}').contains(&c)) { Lang::Th } else { Lang::En };
-        let mut ctx = Ctx { lang, now, offset: 7 * 3600, random: &mut random };
+        let mut ctx = Ctx { lang, now, offset: 7 * 3600, random: &mut random, known: &Default::default() };
         match run(q, &mut ctx) {
             Some(a) => {
                 println!("{}", a.title);

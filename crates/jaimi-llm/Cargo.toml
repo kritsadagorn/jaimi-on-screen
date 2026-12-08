@@ -9,5 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+jaimi-fetch = { path = "../jaimi-fetch" }
+ring = "0.17"
 serde_json = "1"
 ureq = { version = "3", default-features = false, features = ["rustls", "json"] }

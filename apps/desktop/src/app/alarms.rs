@@ -13,6 +13,20 @@ impl App {
         id
     }
 
+    pub(super) fn add_repeating(&self, at: i64, repeat: Repeat, what: &str) -> Option<u32> {
+        let id = self.schedule.borrow_mut().add_repeating(at, repeat, what);
+        if id.is_none() {
+            self.reply(tr!("That's a lot already (50). Cancel some on the Reminders and notes page first."));
+        }
+        self.save_schedule();
+        self.check_alarms();
+        id
+    }
+
+    pub(super) fn save_lists(&self) {
+        write_atomic(&self.dirs.lists(), &self.lists.borrow().render());
+    }
+
     pub(super) fn save_schedule(&self) {
         write_atomic(&self.dirs.reminders(), &self.schedule.borrow().render(now()));
     }
@@ -44,8 +58,16 @@ impl App {
     }
 
     pub(super) fn ring(&self, due: Vec<Alarm>, n: Now) {
+        // a birthday comes back next year, "ทุกวัน" tomorrow
+        self.schedule.borrow_mut().ring_again(&due, n);
+        self.save_schedule();
         let all_timers = due.iter().all(|a| a.timer);
-        let heading = if all_timers { tr!("Time's up") } else { tr!("Don't forget") };
+        let heading = match (all_timers, self.user_name()) {
+            (true, _) => tr!("Time's up").to_string(),
+            (false, Some(name)) => tr!("{}, don't forget", name),
+            (false, None) => tr!("Don't forget").to_string(),
+        };
+        let heading = heading.as_str();
         let body = due
             .iter()
             .map(|a| {
@@ -57,11 +79,7 @@ impl App {
             .join("\n");
         if !self.cfg.borrow().quiet {
             os::chime();
-            let id = self.speech_id.get() + 1;
-            self.speech_id.set(id);
-            if os::speak(&format!("{heading} {body}"), id) {
-                self.flags.speaking.set(id);
-            }
+            self.speak_quietly(&format!("{heading} {body}"));
         }
         // come out of the edge for it
         self.pop_out();
@@ -72,4 +90,49 @@ impl App {
             self.fill_reminders();
         }
     }
+}
+
+/// A weekday's name: 0 is Monday.
+pub(super) fn weekday_name(d: u8) -> String {
+    match d {
+        0 => tr!("Monday"),
+        1 => tr!("Tuesday"),
+        2 => tr!("Wednesday"),
+        3 => tr!("Thursday"),
+        4 => tr!("Friday"),
+        5 => tr!("Saturday"),
+        _ => tr!("Sunday"),
+    }
+    .to_string()
+}
+
+/// When a reminder rings, after "I'll remind you ...": "at 20:00", "tomorrow at 08:00", "on Friday at 14:00",
+/// "every day at 20:00".
+pub(super) fn when_words(n: Now, at: i64, repeat: Repeat) -> String {
+    let clock = n.clock(at);
+    let (_, mo, dd, ..) = Now { unix: at, offset: n.offset }.local();
+    let date = jaimi_core::facts::Day::new(dd, mo).map_or(String::new(), |d| d.text(i18n::current() == Lang::Th));
+    match repeat {
+        Repeat::Daily => tr!("every day at {}", clock),
+        Repeat::Weekly => tr!("every {} at {}", weekday_name(n.weekday(at)), clock),
+        Repeat::Yearly => tr!("every year on {}", date),
+        Repeat::Every { secs } => tr!("every {}, from 07:00 to 22:00", duration_text(secs)),
+        Repeat::Once => match n.days_until(at) {
+            ..=0 => tr!("at {}", clock),
+            1 => tr!("tomorrow at {}", clock),
+            2..=6 => tr!("on {} at {}", weekday_name(n.weekday(at)), clock),
+            _ => tr!("on {} at {}", date, clock),
+        },
+    }
+}
+
+/// How often, for the Reminders page: "every day", "every Friday".
+pub(super) fn repeat_words(n: Now, at: i64, repeat: Repeat) -> Option<String> {
+    Some(match repeat {
+        Repeat::Once => return None,
+        Repeat::Daily => tr!("every day").to_string(),
+        Repeat::Weekly => tr!("every {}", weekday_name(n.weekday(at))),
+        Repeat::Yearly => tr!("every year").to_string(),
+        Repeat::Every { secs } => tr!("every {}, daytime", duration_text(secs)),
+    })
 }

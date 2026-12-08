@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="482" viewBox="0 0 1000 482" font-family="'Segoe UI', 'Leelawadee UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, 'Noto Sans Thai', sans-serif">
+<rect x="1.5" y="1.5" width="997" height="479" rx="26" fill="#2b2930" stroke="#3f3b45" stroke-width="3"/>
+<text x="32" y="50" font-size="24" font-weight="600" fill="#f7f0f3">หน่วยความจำที่ใช้ตอนทำงาน</text>
+<text x="32" y="80" font-size="16" fill="#a99fa6">มีแค่ไจ๋มิเองที่อยู่ในหน่วยความจำตลอด ส่วนอื่นโหลดตอนใช้ แล้วคืนหน่วยความจำเมื่อเลิกใช้ได้สักพัก</text>
+<rect x="32" y="103" width="14" height="14" rx="3" fill="#d9778f"/>
+<text x="54" y="115" font-size="15" fill="#a99fa6">ทำงานตลอด</text>
+<rect x="220" y="103" width="14" height="14" rx="3" fill="#857d86"/>
+<text x="242" y="115" font-size="15" fill="#a99fa6">เฉพาะตอนใช้</text>
+<line x1="372" y1="150" x2="372" y2="412" stroke="#3f3b45" stroke-width="2"/>
+<text x="32" y="171" font-size="17" fill="#f7f0f3">ไจ๋มิเอง ตอนว่าง</text>
+<rect x="372" y="154" width="4.0" height="22" rx="4" fill="#d9778f"/>
+<text x="388.0" y="171" font-size="17" font-weight="600" fill="#f7f0f3">17 MB</text>
+<text x="32" y="217" font-size="17" fill="#f7f0f3">พิมพ์ด้วยเสียง (ไทย)</text>
+<rect x="372" y="200" width="33.1" height="22" rx="4" fill="#857d86"/>
+<text x="417.1" y="217" font-size="17" font-weight="600" fill="#f7f0f3">0.3 GB</text>
+<text x="32" y="263" font-size="17" fill="#f7f0f3">เสียงของไจ๋มิเอง</text>
+<rect x="372" y="246" width="54.1" height="22" rx="4" fill="#857d86"/>
+<text x="438.1" y="263" font-size="17" font-weight="600" fill="#f7f0f3">0.5 GB</text>
+<text x="32" y="309" font-size="17" fill="#f7f0f3">AI ในเครื่อง: Qwen3.5 0.8B</text>
+<rect x="372" y="292" width="95.5" height="22" rx="4" fill="#857d86"/>
+<text x="479.5" y="309" font-size="17" font-weight="600" fill="#f7f0f3">0.9 GB</text>
+<text x="32" y="355" font-size="17" fill="#f7f0f3">AI ในเครื่อง: Qwen3.5 2B</text>
+<rect x="372" y="338" width="208.1" height="22" rx="4" fill="#857d86"/>
+<text x="592.1" y="355" font-size="17" font-weight="600" fill="#f7f0f3">1.9 GB</text>
+<text x="32" y="401" font-size="17" fill="#f7f0f3">AI ในเครื่อง: Typhoon 2.5 4B</text>
+<rect x="372" y="384" width="508.0" height="22" rx="4" fill="#857d86"/>
+<text x="892.0" y="401" font-size="17" font-weight="600" fill="#f7f0f3">4.7 GB</text>
+<text x="32" y="456" font-size="14" fill="#a99fa6">หน่วยความจำสูงสุด วัดบนโน้ตบุ๊ก Ryzen 5 4600HS แถว AI นับไฟล์โมเดลที่ระบบเก็บไว้ในแคชด้วย</text>
+</svg>

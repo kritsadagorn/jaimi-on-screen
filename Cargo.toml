@@ -5,7 +5,7 @@ members = ["crates/*", "apps/desktop"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.90"
 publish = false
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/kritsadagorn/jaimi-on-screen"
@@ -16,6 +16,11 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# the Android library: like release, but a panic is caught at the JNI edge instead of closing the app
+[profile.android]
+inherits = "release"
+panic = "unwind"
 
 # debug builds: line numbers for our code only, dependencies without debug info (several GB less in target/)
 [profile.dev]

@@ -1,0 +1,16 @@
+[package]
+name = "jaimi-speak"
+description = "Jaimi's own voices: offline text to speech (MakHam Paradee for Thai, Kitten TTS for English) on ONNX Runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+jaimi-fetch = { path = "../jaimi-fetch" }
+# ONNX Runtime, loaded from the DLL the voice pack brings (nothing linked at build time). rc.14 and later need
+# Rust 1.92, past this workspace's rust-version.
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "load-dynamic"] }
+serde_json = "1"

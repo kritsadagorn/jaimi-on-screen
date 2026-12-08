@@ -21,8 +21,8 @@ def code_lines(text):
     return '\n'.join(l for l in text.split('\n') if not l.lstrip().startswith('//'))
 
 def literals(text, marker):
-    """The text of every marker"…" string literal, escapes resolved. The marker must start a word: the `tr!("` in
-    `include_str!("` is not one."""
+    """The text of every marker"…" string literal, escapes resolved, also when rustfmt put the literal on the next
+    line. The marker must start a word: the `tr!(` in `include_str!(` is not one."""
     out, i = [], 0
     while True:
         i = text.find(marker, i)
@@ -30,8 +30,11 @@ def literals(text, marker):
             return out
         starts_word = i == 0 or not (text[i - 1].isalnum() or text[i - 1] == '_')
         i += len(marker)
-        if not starts_word:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if not starts_word or i >= len(text) or text[i] != '"':
             continue
+        i += 1
         s, esc = [], False
         while i < len(text):
             c = text[i]
@@ -49,7 +52,7 @@ def literals(text, marker):
 
 def gather():
     found = {}  # msgid -> [files]
-    for sub, ext, marker in (('src', '.rs', 'tr!("'), ('ui', '.slint', '@tr("')):
+    for sub, ext, marker in (('src', '.rs', 'tr!('), ('ui', '.slint', '@tr(')):
         for dirpath, _, names in os.walk(os.path.join(ROOT, sub)):
             for n in sorted(names):
                 if not n.endswith(ext):

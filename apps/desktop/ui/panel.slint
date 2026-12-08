@@ -1,9 +1,26 @@
-import { Zen, Px, PixelIcon, Chip, IconButton, IconTabs, Row, Toggle, Field, Segmented, Caption, Heading, PixelDots, Reveal, Page } from "parts.slint";
+import { Zen, Px, PixelIcon, Chip, IconButton, IconTabs, Row, Toggle, Field, Segmented, Select, Caption, Heading, PixelDots, Reveal, Page } from "parts.slint";
+
+// An answer worked out step by step, as cards: a case's heading, its "label  value" rows (the result in bold), or a
+// line of text between them. `main` is the case the big answer comes from.
+export struct AnswerRow {
+    label: string,
+    value: string,
+    strong: bool,
+}
+
+export struct AnswerPart {
+    heading: string,
+    rows: [AnswerRow],
+    text: string,
+    main: bool,
+}
 
 export struct ChatLine {
     mine: bool,
     title: string,
     body: string,
+    // the body as cards when it's a table of steps (src/app/chat.rs, answer_parts); then the body isn't shown
+    parts: [AnswerPart],
     note: string,
     speakable: bool,
     link: string,
@@ -19,6 +36,13 @@ export struct AlarmRow {
     id: int,
     time: string,
     what: string,
+}
+
+// A skill the user made (src/app/skills.rs): its name, how to call it, what it works out.
+export struct SkillRow {
+    name: string,
+    call: string,
+    about: string,
 }
 
 export struct NoteRow {
@@ -97,7 +121,7 @@ component Group inherits VerticalLayout {
     in property <string> title;
     spacing: 6px;
     padding-top: 6px;
-    Heading {
+    if root.title != "": Heading {
         text: root.title;
     }
     @children
@@ -147,8 +171,26 @@ export component Panel inherits Window {
     in property <[ChatLine]> lines;
     in property <bool> thinking;
     in-out property <string> draft;
+    // the user started typing: the AI on this computer can get ready meanwhile
+    callback typing-started();
+    changed draft => {
+        if (root.draft != "") {
+            root.typing-started();
+        }
+    }
     in property <string> placeholder: @tr("Ask Jaimi anything");
     callback submit(string);
+    // Up (true) or Down in the chat box: the app puts an earlier message in `draft`; false leaves the key alone
+    callback recall(bool) -> bool;
+    // voice typing: the microphone is open, what was said is being written down, how loud it is (0 to 1)
+    in property <bool> listening;
+    in property <bool> transcribing;
+    in property <float> mic-level;
+    // someone is talking: listening stops by itself at the next pause
+    in property <bool> heard-speech;
+    // in the empty box while voice typing gets ready (its download)
+    in property <string> voice-hint;
+    callback mic();
     callback speak-line(int);
     callback copy-line(int);
     callback open-link(string);
@@ -157,6 +199,10 @@ export component Panel inherits Window {
     in property <[AlarmRow]> alarms;
     in property <[NoteRow]> notes;
     callback cancel-alarm(int);
+    // the shopping list (0) and the to-do list (1); ticking an item off takes it off
+    in property <[string]> shopping;
+    in property <[string]> todo;
+    callback tick-off(int, int);
     callback quick-timer(int);
     callback delete-note(int);
 
@@ -166,6 +212,9 @@ export component Panel inherits Window {
     in property <int> words-count;
     in-out property <bool> learn;
     in-out property <bool> share-memory;
+    in-out property <bool> notice;
+    // the greeting on the empty chat (by name once Jaimi knows it)
+    in property <string> hello: @tr("How can I help?");
     in property <bool> confirm-forget;
     callback open-memory();
     callback forget-all();
@@ -176,6 +225,7 @@ export component Panel inherits Window {
     in property <[ThemeDot]> themes;
     in property <string> theme;
     in-out property <int> fps;
+    // 0 off, 1 on this computer, 2 Claude, 3 OpenAI-compatible
     in-out property <int> provider;
     in-out property <string> model;
     in-out property <string> base-url;
@@ -185,11 +235,26 @@ export component Panel inherits Window {
     in-out property <bool> speak-answers;
     in-out property <bool> autostart;
     in-out property <bool> start-sound;
+    in-out property <bool> music;
     in-out property <bool> auto-tuck;
     in property <string> talks-to;
     in property <string> hotkeys;
     in property <string> dict-status;
     in property <string> voice-status;
+    // reading aloud: each language's voices (first "Automatic"), the chosen one, the speed (0 slower, 1, 2 faster)
+    in property <[string]> thai-voices;
+    in property <int> thai-voice;
+    in property <[string]> english-voices;
+    in property <int> english-voice;
+    in property <int> speech-speed: 1;
+    // 0 natural, 1 bright, 2 cute (higher)
+    in property <int> voice-tone;
+    callback set-voice-tone(int);
+    // which drop-down list is open: -1 none, 0 Thai voice, 1 English voice, 2 AI, 3 the AI's model
+    in-out property <int> open-select: -1;
+    callback pick-voice(string, int);
+    callback preview-voice(string);
+    callback set-speech-speed(int);
     in property <string> version;
     callback set-language(int);
     callback set-theme(string);
@@ -198,11 +263,34 @@ export component Panel inherits Window {
     callback save-key(string);
     callback save-model(string);
     callback save-base-url(string);
-    callback open-voice-settings();
+    // the voice typing pack: 0 not downloaded, 1 downloading, 2 ready; the button sends "download", "cancel", "remove"
+    in property <int> typing-state;
+    in property <string> typing-status;
+    callback voice-pack(string);
+    // Jaimi's own voices (as typing-state): the button sends "download", "cancel", "remove"
+    in property <int> own-voice-state;
+    in property <string> own-voice-status;
+    callback own-voice(string);
+    // the AI on this computer: the models to pick from, the chosen one, its state (as typing-state) and the buttons
+    in property <[string]> local-models;
+    in property <int> local-model;
+    in property <int> local-state;
+    in property <string> local-status;
+    callback pick-local-model(int);
+    callback local-ai(string);
 
     // tools: examples to start from, by kind of work. They run on this machine, without AI (crates/jaimi-tools).
     in-out property <int> tool-tab;
+    // the user's own skills come first: tab 0
+    in property <[SkillRow]> skills;
+    callback skill-share(int);
+    callback skill-delete(int);
     property <[{icon: string, name: string, examples: [string]}]> tools: [
+        {
+            icon: "wand",
+            name: @tr("My skills"),
+            examples: [],
+        },
         {
             icon: "spark",
             name: @tr("Every day"),
@@ -244,7 +332,11 @@ export component Panel inherits Window {
             examples: [@tr("bmi 170 65"), @tr("wake up at 6:30"), @tr("sleep now"), @tr("1 rai to sq wa"), @tr("3 cups to ml")],
         },
     ];
-    property <[string]> tool-icons: ["spark", "note", "calc", "code", "drop", "cash", "text", "leaf"];
+    property <[string]> tool-icons: ["wand", "spark", "note", "calc", "code", "drop", "cash", "text", "leaf"];
+    // the settings' sections: general, look, voice, AI, privacy and about
+    in-out property <int> settings-tab;
+    property <[string]> settings-icons: ["gear", "drop", "speak", "spark", "lock"];
+    property <[string]> settings-names: [@tr("General"), @tr("Look"), @tr("Voice"), @tr("AI"), @tr("Privacy and about")];
 
     callback toggled(string, bool);
     callback page-changed(int);
@@ -256,8 +348,13 @@ export component Panel inherits Window {
     public function scroll-end() {
         chat.content-y = min(0px, chat.height - chat.content-height);
     }
+    // near the end of the settings page, `back` above it (snapshots of its lower groups)
+    public function settings-end(back: length) {
+        settings.content-y = min(0px, settings.height - settings.content-height + back);
+    }
     function go(p: int) {
         root.page = p;
+        root.open-select = -1;
         root.page-changed(p);
         if p == 0 {
             ask.focus-end();
@@ -273,7 +370,7 @@ export component Panel inherits Window {
     property <length> head-h: 26px;
     property <length> inner-w: root.card-w - 2 * root.pad;
     // what the page needs, under the header
-    property <length> body-h: root.page == 0 ? chat-column.preferred-height + 10px + 34px
+    property <length> body-h: root.page == 0 ? chat-column.preferred-height + 10px + ask.height
         : root.page == 1 ? remind-column.preferred-height
         : root.page == 2 ? memory-column.preferred-height
         : root.page == 3 ? settings-column.preferred-height
@@ -289,6 +386,23 @@ export component Panel inherits Window {
     animate inside { duration: root.shown ? 240ms : 90ms; delay: root.shown ? 70ms : 0ms; easing: ease-out; }
 
     FocusScope {
+        // In the chat box, Enter sends and Shift+Enter starts a new line; Up on its first line and Down on its last
+        // step through what was sent before (before the text box moves its cursor)
+        capture-key-pressed(e) => {
+            if (ask.focused && !e.modifiers.control && !e.modifiers.alt && !e.modifiers.meta) {
+                if (e.text == Key.Return && !e.modifiers.shift) {
+                    root.submit(root.draft);
+                    return accept;
+                }
+                if (!e.modifiers.shift
+                    && ((e.text == Key.UpArrow && ask.cursor-on-first-line) || (e.text == Key.DownArrow && ask.cursor-on-last-line))
+                    && root.recall(e.text == Key.UpArrow)) {
+                    ask.focus-end();
+                    return accept;
+                }
+            }
+            return reject;
+        }
         key-pressed(e) => {
             if (e.text == Key.Escape) {
                 root.dismiss();
@@ -421,7 +535,7 @@ export component Panel inherits Window {
                                         spacing: 10px;
                                         Reveal {
                                             Text {
-                                                text: @tr("How can I help?");
+                                                text: root.hello;
                                                 color: Zen.text;
                                                 font-size: 15px;
                                             }
@@ -501,11 +615,61 @@ export component Panel inherits Window {
                                                         horizontal-stretch: 1;
                                                     }
                                                 }
-                                                if l.body != "": Text {
+                                                if l.body != "" && l.parts.length == 0: Text {
                                                     text: l.body;
                                                     color: l.title != "" ? Zen.muted : Zen.text;
                                                     font-size: l.title != "" ? 12px : 13px;
                                                     wrap: word-wrap;
+                                                }
+                                                for part in l.parts: VerticalLayout {
+                                                    padding-top: 4px;
+                                                    spacing: 4px;
+                                                    if part.rows.length > 0: Rectangle {
+                                                        background: part.main ? Zen.accent.transparentize(86%) : Zen.raised;
+                                                        border-radius: 10px;
+                                                        border-width: 1px;
+                                                        border-color: part.main ? Zen.accent.transparentize(35%) : Zen.line;
+                                                        VerticalLayout {
+                                                            padding-left: 10px;
+                                                            padding-right: 10px;
+                                                            padding-top: 7px;
+                                                            padding-bottom: 7px;
+                                                            spacing: 3px;
+                                                            if part.heading != "": Text {
+                                                                text: part.heading;
+                                                                color: part.main ? Zen.accent-text : Zen.muted;
+                                                                font-size: 11px;
+                                                                font-weight: 700;
+                                                                wrap: word-wrap;
+                                                            }
+                                                            for r in part.rows: HorizontalLayout {
+                                                                spacing: 10px;
+                                                                Text {
+                                                                    text: r.label;
+                                                                    color: r.strong ? Zen.text : Zen.muted;
+                                                                    font-size: 12px;
+                                                                    font-weight: r.strong ? 700 : 400;
+                                                                    wrap: word-wrap;
+                                                                    horizontal-stretch: 1;
+                                                                    vertical-alignment: center;
+                                                                }
+                                                                Text {
+                                                                    text: r.value;
+                                                                    color: Zen.text;
+                                                                    font-size: r.strong ? 14px : 12px;
+                                                                    font-weight: r.strong ? 700 : 500;
+                                                                    horizontal-alignment: right;
+                                                                    vertical-alignment: center;
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    if part.text != "": Text {
+                                                        text: part.text;
+                                                        color: Zen.muted;
+                                                        font-size: 11px;
+                                                        wrap: word-wrap;
+                                                    }
                                                 }
                                                 if l.note != "": Text {
                                                     text: l.note;
@@ -548,15 +712,47 @@ export component Panel inherits Window {
                                 spacing: 6px;
                                 ask := Field {
                                     text <=> root.draft;
-                                    placeholder: root.placeholder;
+                                    placeholder: root.listening && root.heard-speech ? @tr("Got it. Pause and I'll write it down")
+                                        : root.listening ? @tr("Listening, speak now")
+                                        : root.transcribing ? @tr("Writing down what you said")
+                                        : root.voice-hint != "" ? root.voice-hint : root.placeholder;
                                     radius: 17px;
-                                    accepted(t) => { root.submit(t); }
+                                    lines: 4;
                                 }
-                                IconButton {
-                                    icon: "send";
-                                    strong: root.draft != "";
-                                    size: 34px;
-                                    clicked => { root.submit(root.draft); }
+                                // speak or send: the microphone while the box is empty, sending once there's text
+                                // at the bottom of the row, beside the last line, as the box grows
+                                VerticalLayout {
+                                    alignment: end;
+                                    Rectangle {
+                                        property <bool> speak: root.listening || root.transcribing || root.draft == "";
+                                        width: 34px;
+                                        height: 34px;
+                                        // while listening, a soft ring that breathes with the voice
+                                        Rectangle {
+                                            property <length> grow: root.listening ? 4px + 14px * root.mic-level : 0px;
+                                            animate grow { duration: 90ms; easing: ease-out; }
+                                            width: parent.width + self.grow;
+                                            height: self.width;
+                                            x: (parent.width - self.width) / 2;
+                                            y: (parent.height - self.height) / 2;
+                                            border-radius: self.width / 2;
+                                            background: Zen.accent.transparentize(62%);
+                                            opacity: root.listening ? 1 : 0;
+                                            animate opacity { duration: Zen.quick; }
+                                        }
+                                        IconButton {
+                                            icon: root.listening ? "stop" : parent.speak ? "mic" : "send";
+                                            strong: !root.transcribing;
+                                            size: 34px;
+                                            clicked => {
+                                                if parent.speak {
+                                                    root.mic();
+                                                } else {
+                                                    root.submit(root.draft);
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -616,6 +812,66 @@ export component Panel inherits Window {
                                                         icon: "close";
                                                         size: 24px;
                                                         clicked => { root.cancel-alarm(a.id); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.shopping.length > 0: Group {
+                                    title: @tr("Shopping list");
+                                    for item[i] in root.shopping: Reveal {
+                                        rise: 4px;
+                                        Tile {
+                                            height: 32px;
+                                            HorizontalLayout {
+                                                padding-left: 10px;
+                                                padding-right: 4px;
+                                                spacing: 8px;
+                                                Text {
+                                                    text: item;
+                                                    color: Zen.text;
+                                                    font-size: 12px;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                    horizontal-stretch: 1;
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    IconButton {
+                                                        icon: "check";
+                                                        size: 24px;
+                                                        clicked => { root.tick-off(0, i); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.todo.length > 0: Group {
+                                    title: @tr("To-do");
+                                    for item[i] in root.todo: Reveal {
+                                        rise: 4px;
+                                        Tile {
+                                            height: 32px;
+                                            HorizontalLayout {
+                                                padding-left: 10px;
+                                                padding-right: 4px;
+                                                spacing: 8px;
+                                                Text {
+                                                    text: item;
+                                                    color: Zen.text;
+                                                    font-size: 12px;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                    horizontal-stretch: 1;
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    IconButton {
+                                                        icon: "check";
+                                                        size: 24px;
+                                                        clicked => { root.tick-off(1, i); }
                                                     }
                                                 }
                                             }
@@ -686,6 +942,12 @@ export component Panel inherits Window {
                                     toggled(v) => { root.toggled("learn", v); }
                                 }
                                 Toggle {
+                                    text: @tr("Notice what I say about myself");
+                                    hint: @tr("An allergy, a birthday, what to call you. Each shows in the chat, ready to undo.");
+                                    on <=> root.notice;
+                                    toggled(v) => { root.toggled("notice", v); }
+                                }
+                                Toggle {
                                     text: @tr("Send memory with AI questions");
                                     hint: @tr("Only fav.txt and note.txt");
                                     on <=> root.share-memory;
@@ -706,7 +968,7 @@ export component Panel inherits Window {
                                     }
                                 }
                                 Group {
-                                    title: @tr("Things you asked me to remember");
+                                    title: @tr("Things you told me");
                                     Tile {
                                         VerticalLayout {
                                             padding: 10px;
@@ -745,14 +1007,27 @@ export component Panel inherits Window {
                     Page {
                         index: 3;
                         current: root.page;
-                        Flickable {
+                        settings := Flickable {
                             content-height: settings-column.preferred-height;
                             settings-column := VerticalLayout {
                                 width: parent.width;
                                 spacing: 6px;
                                 alignment: start;
-                                Group {
-                                    title: @tr("General");
+                                IconTabs {
+                                    icons: root.settings-icons;
+                                    current <=> root.settings-tab;
+                                    picked(i) => { root.open-select = -1; }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    Text {
+                                        text: root.settings-names[root.settings-tab];
+                                        color: Zen.text;
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                    }
+                                }
+                                if root.settings-tab == 0: Group {
                                     padding-top: 0px;
                                     Segmented {
                                         options: root.languages;
@@ -772,17 +1047,24 @@ export component Panel inherits Window {
                                         toggled(v) => { root.toggled("start-sound", v); }
                                     }
                                     Toggle {
+                                        text: @tr("Show what's playing");
+                                        hint: @tr("The song and who sings it from Spotify, YouTube and other players, with play, pause, next and previous under Jaimi. Jaimi puts on headphones while music plays.");
+                                        on <=> root.music;
+                                        toggled(v) => { root.toggled("music", v); }
+                                    }
+                                    Toggle {
                                         text: @tr("Tuck into the screen edge when idle");
                                         on <=> root.auto-tuck;
                                         toggled(v) => { root.toggled("auto-tuck", v); }
                                     }
-                                    Toggle {
-                                        text: @tr("Read answers aloud");
-                                        on <=> root.speak-answers;
-                                        toggled(v) => { root.toggled("speak-answers", v); }
+                                }
+                                if root.settings-tab == 0: Group {
+                                    title: @tr("Shortcuts");
+                                    Caption {
+                                        text: root.hotkeys;
                                     }
                                 }
-                                Group {
+                                if root.settings-tab == 1: Group {
                                     title: @tr("Jaimi's color");
                                     HorizontalLayout {
                                         spacing: 6px;
@@ -810,7 +1092,7 @@ export component Panel inherits Window {
                                         }
                                     }
                                 }
-                                Group {
+                                if root.settings-tab == 1: Group {
                                     title: @tr("Smoothness (frames per second)");
                                     Segmented {
                                         options: ["24", "30", "60", "120"];
@@ -821,14 +1103,186 @@ export component Panel inherits Window {
                                         text: @tr("For peeking out, popping out, the dial and the glow. Higher is smoother and uses a little more CPU, only while moving.");
                                     }
                                 }
-                                Group {
-                                    title: @tr("AI (with your own key)");
-                                    Segmented {
-                                        options: [@tr("Off"), "Claude", @tr("OpenAI and others")];
-                                        current <=> root.provider;
-                                        picked(i) => { root.set-provider(i); }
+                                if root.settings-tab == 2: Group {
+                                    title: @tr("Reading aloud");
+                                    Toggle {
+                                        text: @tr("Read answers aloud");
+                                        on <=> root.speak-answers;
+                                        toggled(v) => { root.toggled("speak-answers", v); }
                                     }
-                                    if root.provider != 0: HorizontalLayout {
+                                    Caption {
+                                        text: @tr("Thai voice");
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        Select {
+                                            options: root.thai-voices;
+                                            current: root.thai-voice;
+                                            open: root.open-select == 0;
+                                            placeholder: @tr("Download Jaimi's voices below first");
+                                            toggle => { root.open-select = root.open-select == 0 ? -1 : 0; }
+                                            picked(i) => {
+                                                root.open-select = -1;
+                                                root.pick-voice("th", i);
+                                            }
+                                        }
+                                        if root.thai-voices.length > 0: VerticalLayout {
+                                            alignment: start;
+                                            IconButton {
+                                                icon: "speak";
+                                                size: 34px;
+                                                clicked => { root.preview-voice("th"); }
+                                            }
+                                        }
+                                    }
+                                    Caption {
+                                        text: @tr("English voice");
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        Select {
+                                            options: root.english-voices;
+                                            current: root.english-voice;
+                                            open: root.open-select == 1;
+                                            placeholder: @tr("Download Jaimi's voices below first");
+                                            toggle => { root.open-select = root.open-select == 1 ? -1 : 1; }
+                                            picked(i) => {
+                                                root.open-select = -1;
+                                                root.pick-voice("en", i);
+                                            }
+                                        }
+                                        if root.english-voices.length > 0: VerticalLayout {
+                                            alignment: start;
+                                            IconButton {
+                                                icon: "speak";
+                                                size: 34px;
+                                                clicked => { root.preview-voice("en"); }
+                                            }
+                                        }
+                                    }
+                                    Caption {
+                                        text: @tr("Speed");
+                                    }
+                                    Segmented {
+                                        options: [@tr("Slower"), @tr("Normal"), @tr("Faster")];
+                                        current: root.speech-speed;
+                                        picked(i) => { root.set-speech-speed(i); }
+                                    }
+                                    Caption {
+                                        text: @tr("Tone");
+                                    }
+                                    Segmented {
+                                        options: [@tr("Natural"), @tr("Bright"), @tr("Cute")];
+                                        current: root.voice-tone;
+                                        picked(i) => { root.set-voice-tone(i); }
+                                    }
+                                    if root.voice-status != "": Caption {
+                                        text: root.voice-status;
+                                    }
+                                }
+                                if root.settings-tab == 2: Group {
+                                    title: @tr("Jaimi's own voices");
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        Caption {
+                                            text: root.own-voice-status;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Chip {
+                                                icon: root.own-voice-state == 2 ? "close" : "speak";
+                                                text: root.own-voice-state == 0 ? @tr("Download") : root.own-voice-state == 1 ? @tr("Cancel") : @tr("Remove");
+                                                strong: root.own-voice-state == 0;
+                                                clicked => {
+                                                    root.own-voice(root.own-voice-state == 0 ? "download" : root.own-voice-state == 1 ? "cancel" : "remove");
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.settings-tab == 2: Group {
+                                    title: @tr("Voice typing");
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        Caption {
+                                            text: root.typing-status;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Chip {
+                                                icon: root.typing-state == 2 ? "close" : "mic";
+                                                text: root.typing-state == 0 ? @tr("Download") : root.typing-state == 1 ? @tr("Cancel") : @tr("Remove");
+                                                strong: root.typing-state == 0;
+                                                clicked => {
+                                                    root.voice-pack(root.typing-state == 0 ? "download" : root.typing-state == 1 ? "cancel" : "remove");
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.settings-tab == 3: Group {
+                                    title: @tr("Who answers");
+                                    Select {
+                                        options: [
+                                            @tr("Off"),
+                                            @tr("AI on this computer (free, private)"),
+                                            @tr("Claude (your own key)"),
+                                            @tr("OpenAI or similar (your own key)")
+                                        ];
+                                        current: root.provider;
+                                        open: root.open-select == 2;
+                                        toggle => { root.open-select = root.open-select == 2 ? -1 : 2; }
+                                        picked(i) => {
+                                            root.open-select = -1;
+                                            root.set-provider(i);
+                                        }
+                                    }
+                                    if root.provider == 0: Caption {
+                                        text: @tr("Without AI, the dictionary, timers, reminders, notes and everyday tools still work.");
+                                    }
+                                }
+                                if root.settings-tab == 3 && root.provider == 1: Group {
+                                    title: @tr("AI on this computer");
+                                    Caption {
+                                        text: @tr("Model");
+                                    }
+                                    Select {
+                                        options: root.local-models;
+                                        current: root.local-model;
+                                        open: root.open-select == 3;
+                                        toggle => { root.open-select = root.open-select == 3 ? -1 : 3; }
+                                        picked(i) => {
+                                            root.open-select = -1;
+                                            root.pick-local-model(i);
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        Caption {
+                                            text: root.local-status;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Chip {
+                                                icon: root.local-state == 2 ? "close" : "spark";
+                                                text: root.local-state == 0 ? @tr("Download") : root.local-state == 1 ? @tr("Cancel") : @tr("Remove");
+                                                strong: root.local-state == 0;
+                                                clicked => {
+                                                    root.local-ai(root.local-state == 0 ? "download" : root.local-state == 1 ? "cancel" : "remove");
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.settings-tab == 3 && root.provider >= 2: Group {
+                                    title: @tr("Your own key");
+                                    HorizontalLayout {
                                         spacing: 6px;
                                         Field {
                                             text <=> root.key-draft;
@@ -845,52 +1299,33 @@ export component Panel inherits Window {
                                             }
                                         }
                                     }
-                                    if root.provider != 0: Caption {
+                                    Caption {
                                         text: root.key-status;
                                     }
-                                    if root.provider != 0: Field {
+                                    Field {
                                         text <=> root.model;
                                         placeholder: root.model-hint;
                                         accepted(t) => { root.save-model(t); }
                                     }
-                                    if root.provider == 2: Field {
+                                    if root.provider == 3: Field {
                                         text <=> root.base-url;
                                         placeholder: "https://api.openai.com/v1";
                                         accepted(t) => { root.save-base-url(t); }
                                     }
                                 }
-                                Group {
-                                    title: @tr("Voice and dictionary");
-                                    HorizontalLayout {
-                                        spacing: 6px;
-                                        Caption {
-                                            text: root.voice-status;
-                                            vertical-alignment: center;
-                                            horizontal-stretch: 1;
-                                        }
-                                        Chip {
-                                            icon: "speak";
-                                            text: @tr("Voices");
-                                            clicked => { root.open-voice-settings(); }
-                                        }
-                                    }
-                                    Caption {
-                                        text: root.dict-status;
-                                    }
-                                }
-                                Group {
-                                    title: @tr("Shortcuts");
-                                    Caption {
-                                        text: root.hotkeys;
-                                    }
-                                }
-                                Group {
+                                if root.settings-tab == 4: Group {
                                     title: @tr("Who Jaimi talks to");
                                     Caption {
                                         text: root.talks-to;
                                     }
                                 }
-                                Caption {
+                                if root.settings-tab == 4: Group {
+                                    title: @tr("Dictionary");
+                                    Caption {
+                                        text: root.dict-status;
+                                    }
+                                }
+                                if root.settings-tab == 4: Caption {
                                     text: root.version;
                                     color: Zen.faint;
                                 }
@@ -922,7 +1357,51 @@ export component Panel inherits Window {
                                     }
                                 }
                                 Caption {
-                                    text: @tr("Pick one, change the numbers, press Enter. Works offline, without AI.");
+                                    text: root.tool-tab == 0
+                                        ? @tr("Calculators for your own work. Write the formula, or describe it and AI writes it once; after that Jaimi works it out exactly, offline. Paste one a friend shared into the chat to add it.")
+                                        : @tr("Pick one, change the numbers, press Enter. Works offline, without AI.");
+                                }
+                                if root.tool-tab == 0: Row {
+                                    text: @tr("Make a new skill");
+                                    hint: @tr("a formula, or in your own words");
+                                    clicked => { root.use-example(@tr("make a skill: ")); }
+                                }
+                                if root.tool-tab == 0: Row {
+                                    text: @tr("How skills work");
+                                    hint: @tr("three ways, with examples");
+                                    clicked => {
+                                        root.go(0);
+                                        root.submit(@tr("how to make a skill"));
+                                    }
+                                }
+                                if root.tool-tab == 0: VerticalLayout {
+                                    spacing: 6px;
+                                    for k[i] in root.skills: Reveal {
+                                        delay: i * 30ms;
+                                        rise: 4px;
+                                        HorizontalLayout {
+                                            spacing: 4px;
+                                            Row {
+                                                text: k.name;
+                                                hint: k.call;
+                                                clicked => { root.use-example(k.call); }
+                                            }
+                                            IconButton {
+                                                icon: "copy";
+                                                size: 30px;
+                                                accessible-role: button;
+                                                accessible-label: @tr("Copy to share");
+                                                clicked => { root.skill-share(i); }
+                                            }
+                                            IconButton {
+                                                icon: "close";
+                                                size: 30px;
+                                                accessible-role: button;
+                                                accessible-label: @tr("Delete");
+                                                clicked => { root.skill-delete(i); }
+                                            }
+                                        }
+                                    }
                                 }
                                 for e[i] in root.tools[root.tool-tab].examples: Reveal {
                                     delay: i * 30ms;

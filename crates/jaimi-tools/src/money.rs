@@ -8,7 +8,7 @@ pub(crate) fn run(q: &Query, ctx: &mut Ctx) -> Option<Answer> {
     let t = q.text.as_str();
     let lang = ctx.lang;
     // a bill to split may mention VAT too: splitting comes first
-    split(t, lang)
+    split(t, lang, ctx.known.service)
         .or_else(|| tax(t, lang))
         .or_else(|| discount(t, lang))
         .or_else(|| profit(t, lang))
@@ -26,14 +26,15 @@ fn numbers(t: &str) -> Vec<(f64, usize, bool)> {
             continue;
         }
         let prev = t[..i].chars().next_back();
-        if t.as_bytes()[i].is_ascii_digit() && !prev.is_some_and(|c| c.is_ascii_alphanumeric() || c == '.') {
-            if let Some((v, used)) = num::lead(&t[i..]) {
-                let after = t[i + used..].trim_start();
-                let pct = after.starts_with('%') || after.starts_with("เปอร์เซ็นต์") || after.starts_with("percent");
-                out.push((v, i, pct));
-                i += used;
-                continue;
-            }
+        if t.as_bytes()[i].is_ascii_digit()
+            && !prev.is_some_and(|c| c.is_ascii_alphanumeric() || c == '.')
+            && let Some((v, used)) = num::lead(&t[i..])
+        {
+            let after = t[i + used..].trim_start();
+            let pct = after.starts_with('%') || after.starts_with("เปอร์เซ็นต์") || after.starts_with("percent");
+            out.push((v, i, pct));
+            i += used;
+            continue;
         }
         i += 1;
     }
@@ -86,16 +87,74 @@ const INVOICE: &[&str] = &["invoice", "ใบแจ้งหนี้"];
 /// registered for VAT).
 const FEE: &[&str] = &["ค่าบริการ", "ค่าจ้าง"];
 
+/// "ภาษี" or "tax" alone: VAT, unless it is another tax.
+const TAX: &[&str] = &["ภาษี", "tax"];
+const OTHER_TAX: &[&str] = &["เงินได้", "income", "ที่ดิน", "property", "ภาษีรถ", "road tax", "มรดก"];
+/// The amount already has VAT in it: take it out ("ยอดก่อนภาษี 7% ของ 5000", "ถอด vat 1070").
+const VAT_OUT: &[&str] = &[
+    "ถอด",
+    "แยก",
+    "ก่อนภาษี",
+    "ก่อน vat",
+    "ก่อนvat",
+    "ก่อนแวต",
+    "ก่อนแวท",
+    "ยอดก่อน",
+    "ราคาก่อน",
+    "รวมแล้ว",
+    "รวม vat แล้ว",
+    "รวมภาษีแล้ว",
+    "ราคารวม",
+    "before tax",
+    "before vat",
+    "pre-tax",
+    "pretax",
+    "pre tax",
+    "ex vat",
+    "ex-vat",
+    "included",
+    "incl",
+    "inclusive",
+    "remove",
+    "take out",
+];
+/// The amount is before VAT: add it ("5000 บวก vat", "ราคายังไม่รวม vat").
+const VAT_IN: &[&str] = &[
+    "บวก",
+    "เพิ่ม",
+    "ไม่รวม",
+    "หลังภาษี",
+    "หลัง vat",
+    "plus",
+    "add ",
+    "after tax",
+    "after vat",
+    "with vat",
+    "excluding",
+    "not incl",
+    "without",
+];
+
 /// VAT, withholding tax, or both.
 fn tax(t: &str, lang: Lang) -> Option<Answer> {
-    let (vat, wht, invoice, fee) = (has(t, VAT), has(t, WHT), has(t, INVOICE), has(t, FEE));
+    let tax_word = has(t, TAX) && !has(t, OTHER_TAX);
+    // "หัก 3%" beside VAT is withholding too ("vat 5000 หัก 3%"), unless it's a discount
+    let held_word = has(t, &["หัก"]) && has(t, VAT) && !has(t, &["ส่วนลด", "ลดราคา"]);
+    let (wht, invoice, fee) = (has(t, WHT) || held_word, has(t, INVOICE), has(t, FEE));
+    let vat = has(t, VAT) || (tax_word && !wht);
     if !vat && !wht && !invoice && !fee {
         return None;
     }
     let nums = numbers(t);
     let amount = nums.iter().find(|n| !n.2)?.0;
+    // a percent it has no use for ("15% commission on 10000 minus 3% tax") is a different sum: not this tool's
+    let both = (vat && (wht || fee)) || invoice;
+    if nums.iter().filter(|n| n.2).count() > if both { 2 } else { 1 } {
+        return None;
+    }
     // each rate belongs to the nearest keyword
-    let (vat_at, wht_at) = (find(t, VAT), find(t, WHT));
+    let vat_at = find(t, VAT).or_else(|| if vat { find(t, TAX) } else { None });
+    let wht_at = find(t, WHT).or_else(|| if held_word { find(t, &["หัก"]) } else { None });
     let (mut vr, mut wr) = (7.0, 3.0);
     for (v, i, _) in nums.iter().filter(|n| n.2) {
         let dv = vat_at.map_or(usize::MAX, |a| a.abs_diff(*i));
@@ -108,74 +167,123 @@ fn tax(t: &str, lang: Lang) -> Option<Answer> {
     }
     let (vf, wf) = (vr / 100.0, wr / 100.0);
     let p = |x: f64| num::plain(x);
-    if (vat && (wht || fee)) || invoice {
-        let (v, w) = (amount * vf, amount * wf);
-        let total = amount + v - w;
-        let body = format!(
-            "{} + VAT {}% {} − {} {}% {}",
-            num::money(amount),
-            p(vr),
-            num::money(v),
-            lang.pick("withholding", "หัก ณ ที่จ่าย"),
-            p(wr),
-            num::money(w)
-        );
-        return Some(Answer::new(num::money(total), body, num::money_plain(total)));
+    if both {
+        return Some(vat_and_withholding(amount, vr, wr, !has(t, VAT_IN) && has(t, VAT_OUT), lang));
     }
     if wht || fee {
         let w = amount * wf;
         let body = format!("{} {}% = {}", lang.pick("Withholding tax", "หัก ณ ที่จ่าย"), p(wr), num::money(w));
         return Some(Answer::new(num::money(amount - w), body, num::money_plain(amount - w)));
     }
-    let included = has(
-        t,
-        &[
-            "ถอด",
-            "แยก",
-            "included",
-            "incl",
-            "inclusive",
-            "remove",
-            "ex vat",
-            "exclude",
-            "before vat",
-            "ก่อน vat",
-            "รวมแล้ว",
-            "แล้ว",
-            "ราคารวม",
-        ],
-    );
-    if included {
-        let base = amount / (1.0 + vf);
-        let body = format!(
-            "VAT {}% = {} · {} {}",
-            p(vr),
-            num::money(amount - base),
-            lang.pick("total", "รวม"),
-            num::money(amount)
-        );
-        return Some(Answer::new(num::money(base), body, num::money_plain(base)));
+    // which way: take VAT out of an amount that has it, or add it to one that doesn't. Saying "add" wins; with
+    // neither said, adding is the answer and the other way is shown beside it.
+    let take_out = !has(t, VAT_IN) && has(t, VAT_OUT);
+    let (m, base, out_vat) = (num::money, amount / (1.0 + vf), amount - amount / (1.0 + vf));
+    let (added_vat, with_vat) = (amount * vf, amount * (1.0 + vf));
+    if take_out {
+        let body = match lang {
+            Lang::En => format!(
+                "Before VAT {} + VAT {}% {} = {} · if {} doesn't include VAT yet: + VAT {} = {}",
+                m(base),
+                p(vr),
+                m(out_vat),
+                m(amount),
+                m(amount),
+                m(added_vat),
+                m(with_vat)
+            ),
+            Lang::Th => format!(
+                "ก่อน VAT {} + VAT {}% {} = {} · ถ้า {} ยังไม่รวม VAT: + VAT {} = {}",
+                m(base),
+                p(vr),
+                m(out_vat),
+                m(amount),
+                m(amount),
+                m(added_vat),
+                m(with_vat)
+            ),
+        };
+        return Some(Answer::new(m(base), body, num::money_plain(base)));
     }
-    let base = amount / (1.0 + vf);
     let body = match lang {
         Lang::En => format!(
-            "VAT {}% = {} · if {} already includes VAT: {} + {}",
+            "{} + VAT {}% {} = {} · if {} already includes VAT: before VAT {} + VAT {}",
+            m(amount),
             p(vr),
-            num::money(amount * vf),
-            num::money(amount),
-            num::money(base),
-            num::money(amount - base)
+            m(added_vat),
+            m(with_vat),
+            m(amount),
+            m(base),
+            m(out_vat)
         ),
         Lang::Th => format!(
-            "VAT {}% = {} · ถ้า {} รวม VAT แล้ว: ก่อน VAT {} VAT {}",
+            "{} + VAT {}% {} = {} · ถ้า {} รวม VAT แล้ว: ก่อน VAT {} VAT {}",
+            m(amount),
             p(vr),
-            num::money(amount * vf),
-            num::money(amount),
-            num::money(base),
-            num::money(amount - base)
+            m(added_vat),
+            m(with_vat),
+            m(amount),
+            m(base),
+            m(out_vat)
         ),
     };
-    Some(Answer::new(num::money(amount * (1.0 + vf)), body, num::money_plain(amount * (1.0 + vf))))
+    Some(Answer::new(m(with_vat), body, num::money_plain(with_vat)))
+}
+
+/// VAT and withholding on one amount, both ways: the amount before VAT (the usual reading, unless the message says it
+/// has VAT in it) and with VAT in it, each worked out step by step. The answer is the net of the first.
+fn vat_and_withholding(amount: f64, vr: f64, wr: f64, has_vat: bool, lang: Lang) -> Answer {
+    let (vf, wf) = (vr / 100.0, wr / 100.0);
+    let (m, p) = (num::money, num::plain);
+    let th = lang == Lang::Th;
+    let w = |en: &'static str, thai: &'static str| if th { thai } else { en };
+    let case = |with_vat: bool| {
+        let base = if with_vat { amount / (1.0 + vf) } else { amount };
+        let (held, vat) = (base * wf, base * vf);
+        let net = base + vat - held;
+        let title = match (th, with_vat) {
+            (true, true) => format!("ถ้า {} รวม VAT แล้ว", m(amount)),
+            (true, false) => format!("ถ้า {} ยังไม่รวม VAT", m(amount)),
+            (false, true) => format!("If {} includes VAT", m(amount)),
+            (false, false) => format!("If {} is before VAT", m(amount)),
+        };
+        let lines = [
+            title,
+            format!("{}  {}", w("Before VAT", "ก่อน VAT"), m(base)),
+            format!("{} {}%  {}", w("Withheld", "หัก ณ ที่จ่าย"), p(wr), m(held)),
+            format!("VAT {}%  {}", p(vr), m(vat)),
+            format!("{}  {}", w("Net", "ยอดสุทธิ"), m(net)),
+        ];
+        (net, lines.join("\n"))
+    };
+    let (first, second) = (case(has_vat), case(!has_vat));
+    // as a skill: the amount typed each time, the rate changeable, the same two cases
+    let (amt, rate, before, held, net) = if th {
+        ("ยอดเงิน", "อัตราหัก", "ก่อน VAT", "หัก ณ ที่จ่าย", "ยอดสุทธิ")
+    } else {
+        ("Amount", "Withholding rate", "Before VAT", "Withheld", "Net")
+    };
+    let heading = |with_vat: bool| match (th, with_vat) {
+        (true, true) => format!("[ถ้า {{{amt}}} รวม VAT แล้ว]"),
+        (true, false) => format!("[ถ้า {{{amt}}} ยังไม่รวม VAT]"),
+        (false, true) => format!("[If {{{amt}}} includes VAT]"),
+        (false, false) => format!("[If {{{amt}}} is before VAT]"),
+    };
+    let base_of = |with_vat: bool| if with_vat { format!("{amt} / (1 + {}%)", p(vr)) } else { amt.to_string() };
+    let recipe = [
+        format!("{amt} = ?"),
+        format!("{rate} = ? {}%", p(wr)),
+        heading(has_vat),
+        format!("{before} = {}", base_of(has_vat)),
+        format!("{held} {{{rate}}}% = {before} × {rate}%"),
+        format!("VAT {}% = {before} × {}%", p(vr), p(vr)),
+        format!("{net} = {before} + VAT {}% - {held}", p(vr)),
+        heading(!has_vat),
+        format!("{before} = {}", base_of(!has_vat)),
+        format!("check: {} = {}", p(amount), p((first.0 * 100.0).round() / 100.0)),
+    ]
+    .join("\n");
+    Answer::new(m(first.0), format!("{}\n\n{}", first.1, second.1), num::money_plain(first.0)).with_recipe(recipe)
 }
 
 /// `20% off 1500`, `ลด 20% 1500`, `1500 ลด 20% แล้วลดอีก 10%`.
@@ -201,8 +309,9 @@ fn discount(t: &str, lang: Lang) -> Option<Answer> {
     Some(Answer::new(num::money(after), body, num::money_plain(after)))
 }
 
-/// `split 1200 by 4`, `หาร 1,200 4 คน`, `แชร์ 3000 5 คน service 10% vat`.
-fn split(t: &str, lang: Lang) -> Option<Answer> {
+/// `split 1200 by 4`, `หาร 1,200 4 คน`, `แชร์ 3000 5 คน service 10% vat`. With no service charge said, the one
+/// the user told Jaimi they usually pay (`usual`) is added, unless they say there is none.
+fn split(t: &str, lang: Lang, usual: Option<f64>) -> Option<Answer> {
     if !has(t, &["split", "แชร์", "share", "คนละ", "each", "per person", "หาร"]) {
         return None;
     }
@@ -213,13 +322,20 @@ fn split(t: &str, lang: Lang) -> Option<Answer> {
     }
     let nums = numbers(t);
     let amount = nums.iter().find(|n| !n.2 && n.0 != people)?.0;
-    let tip = nums.iter().find(|n| n.2).map(|n| n.0);
+    let said = nums.iter().find(|n| n.2).map(|n| n.0);
+    let none = has(t, &["no service", "without service", "ไม่มีค่าบริการ", "ไม่มี service", "ไม่คิดค่าบริการ"]);
+    let remembered = said.is_none() && !none && usual.is_some_and(|r| r > 0.0);
+    let tip = if remembered { usual } else { said };
     let vat = has(t, VAT);
     let mut total = amount;
     let mut parts = vec![];
     if let Some(r) = tip {
         total *= 1.0 + r / 100.0;
-        parts.push(format!("+{}%", num::plain(r)));
+        parts.push(if remembered {
+            format!("+{}% {}", num::plain(r), lang.pick("service, as you usually pay", "ค่าบริการที่จ่ายประจำ"))
+        } else {
+            format!("+{}%", num::plain(r))
+        });
     }
     if vat {
         total *= 1.07;
@@ -235,7 +351,9 @@ fn split(t: &str, lang: Lang) -> Option<Answer> {
         Lang::Th => format!("{} {} = {} หาร {} คน", num::money(amount), parts.join(" "), num::money(total), people),
     }
     .replace("  ", " ");
-    Some(Answer::new(title, body, num::money_plain(each)))
+    let mut a = Answer::new(title, body, num::money_plain(each));
+    a.remembered = remembered;
+    Some(a)
 }
 
 /// `cost 80 price 120` (profit, margin, markup), `ทุน 80 กำไร 30%` (the price to ask).
@@ -366,6 +484,23 @@ mod tests {
     fn vat_and_withholding() {
         assert_eq!(title(En, "vat 1000"), "1,070.00");
         assert_eq!(title(Th, "ถอด vat 1070"), "1,000.00");
+        // "ภาษี" on its own is VAT; "ก่อนภาษี" takes it out; both ways are shown
+        let a = ask(Th, "ขอยอดก่อนภาษี 7% ของ 5000").unwrap();
+        assert_eq!(a.title, "4,672.90");
+        assert_eq!(
+            a.body,
+            "ก่อน VAT 4,672.90 + VAT 7% 327.10 = 5,000.00 · ถ้า 5,000.00 ยังไม่รวม VAT: + VAT 350.00 = 5,350.00"
+        );
+        assert_eq!(title(Th, "ภาษี 7% ของ 5000"), "5,350.00");
+        assert_eq!(title(Th, "5000 บวกภาษี 7%"), "5,350.00");
+        assert_eq!(title(Th, "ราคายังไม่รวม vat 5000"), "5,350.00");
+        assert_eq!(title(Th, "ราคารวม vat 5000 ก่อน vat เท่าไหร่"), "4,672.90");
+        assert_eq!(title(En, "5000 before tax at 7%"), "4,672.90");
+        assert_eq!(title(En, "add 7% tax to 5000"), "5,350.00");
+        assert_eq!(title(En, "1070 including vat"), "1,000.00");
+        assert_eq!(title(En, "1000 not including vat"), "1,070.00");
+        assert_eq!(title(Th, "หักภาษี 3% 10000"), "9,700.00", "withholding, not VAT");
+        assert_eq!(title(Th, "ภาษีเงินได้ 500000"), "<none>", "income tax is something else");
         assert_eq!(title(Th, "แวท 10% 500"), "550.00");
         assert_eq!(title(Th, "หัก ณ ที่จ่าย 10,000"), "9,700.00");
         assert_eq!(title(En, "wht 5% 2000"), "1,900.00");
@@ -378,10 +513,46 @@ mod tests {
         assert_eq!(title(Th, "ค่าบริการ 10,000 vat 7% หัก ณ ที่จ่าย 3%"), "10,400.00");
     }
 
+    /// The worked example from a partner's office: withholding on the amount before VAT, both readings.
+    #[test]
+    fn vat_and_withholding_both_ways() {
+        let a = ask(Th, "vat 5000 หัก 3%").unwrap();
+        assert_eq!(a.title, "5,200.00");
+        assert_eq!(
+            a.body,
+            "ถ้า 5,000.00 ยังไม่รวม VAT\nก่อน VAT  5,000.00\nหัก ณ ที่จ่าย 3%  150.00\nVAT 7%  350.00\nยอดสุทธิ  5,200.00\n\n\
+             ถ้า 5,000.00 รวม VAT แล้ว\nก่อน VAT  4,672.90\nหัก ณ ที่จ่าย 3%  140.19\nVAT 7%  327.10\nยอดสุทธิ  4,859.81"
+        );
+        // said to have VAT in it: that reading first
+        let a = ask(Th, "5000 รวม vat แล้ว หัก ณ ที่จ่าย 5%").unwrap();
+        assert_eq!(a.title, "4,766.36");
+        assert!(a.body.starts_with("ถ้า 5,000.00 รวม VAT แล้ว\nก่อน VAT  4,672.90\nหัก ณ ที่จ่าย 5%  233.64"), "{}", a.body);
+        assert_eq!(ask(En, "invoice 10,000").unwrap().title, "10,400.00");
+        // a percent it has no use for: a different sum, left to the calculator or the AI
+        assert!(ask(En, "15% commission on 10000 minus 3% tax, how much?").is_none());
+        assert!(ask(Th, "ค่าคอม 15% ของ 10000 หักภาษี 3% ได้เท่าไหร่").is_none());
+        // and as a skill, which agrees with it and takes another rate
+        for (lang, q, other, want) in [
+            (Th, "vat 5000 หัก 3%", "งาน 5000 5%", "ยอดสุทธิ  5,100.00"),
+            (Th, "5000 รวม vat แล้ว หัก ณ ที่จ่าย 5%", "งาน 5000 1%", "ยอดสุทธิ  4,953.27"),
+            (En, "invoice 10000 vat 7% wht 3%", "งาน 10000 1%", "Net  10,600.00"),
+        ] {
+            let a = ask(lang, q).unwrap();
+            let s = crate::skill::parse(&format!("jaimi-skill 1\nงาน\n{}", a.recipe.unwrap())).unwrap();
+            assert_eq!(crate::skill::verify(&s), Ok(()), "{q}");
+            assert_eq!(crate::skill::run(&s, other, lang == Th).unwrap().title, want, "{q}");
+        }
+    }
+
     #[test]
     fn discounts_and_bills() {
         assert_eq!(title(En, "20% off 1500"), "1,200.00");
         assert_eq!(title(Th, "1500 ลด 20% แล้วลดอีก 10%"), "1,080.00");
+        let usual = crate::Known { service: Some(10.0), ..Default::default() };
+        let a = ask_knowing(En, "split 1200 by 4", &usual).unwrap();
+        assert_eq!((a.title.as_str(), a.remembered), ("330.00 each", true));
+        assert_eq!(ask_knowing(En, "split 1200 by 4 with 5% service", &usual).unwrap().title, "315.00 each");
+        assert_eq!(ask_knowing(Th, "หาร 1,200 4 คน ไม่มีค่าบริการ", &usual).unwrap().title, "คนละ 300.00");
         assert_eq!(title(En, "split 1200 by 4"), "300.00 each");
         assert_eq!(title(Th, "หาร 1,200 4 คน"), "คนละ 300.00");
         assert_eq!(title(Th, "แชร์ 3000 5 คน service 10% vat"), "คนละ 706.20");

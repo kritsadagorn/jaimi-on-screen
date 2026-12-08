@@ -24,6 +24,7 @@ impl App {
             MenuItem::item(2, format!("{}{}", tr!("Look up the selected word"), hk(Hotkey::Lookup))),
             MenuItem::item(3, format!("{}{}", tr!("Read the selection aloud"), hk(Hotkey::Speak))),
             MenuItem::item(12, format!("{}{}", tr!("Fix keyboard language"), hk(Hotkey::Fix))),
+            MenuItem::item(14, format!("{}{}", tr!("Speak instead of typing"), hk(Hotkey::Talk))),
             MenuItem::Separator,
             MenuItem::item(13, tr!("Everyday tools")),
             MenuItem::item(4, tr!("Reminders and notes")),
@@ -62,6 +63,7 @@ impl App {
             11 => self.set_auto_tuck(!cfg.auto_tuck),
             12 => self.on_hotkey(Hotkey::Fix),
             13 => self.open_panel(4),
+            14 => self.toggle_voice(),
             t @ 100..=199 => {
                 if let Some(name) = sprite::THEMES.get((t - 100) as usize) {
                     self.set_theme(name);
@@ -90,15 +92,15 @@ impl App {
                     self.call_out();
                 } else if self.docked_edge().is_some() || ev == OsEvent::Summoned {
                     self.call_out();
-                } else if self.flags.panel_open.get() {
-                    self.close_panel();
                 } else {
-                    self.open_panel(0);
+                    self.toggle_panel();
                 }
             }
             OsEvent::TrayMenu => self.show_menu(),
             OsEvent::Quit => self.shutdown(),
             OsEvent::Deactivated(_) => {}
+            OsEvent::Music(now) => self.on_music(now),
+            OsEvent::Volume(level) => self.on_volume(level),
             OsEvent::SpeechDone(id) => {
                 if self.flags.speaking.get() == id {
                     self.flags.speaking.set(0);
@@ -111,13 +113,7 @@ impl App {
 
     pub(super) fn on_hotkey(&self, h: Hotkey) {
         match h {
-            Hotkey::Ask => {
-                if self.flags.panel_open.get() {
-                    self.close_panel();
-                } else {
-                    self.open_panel(0);
-                }
-            }
+            Hotkey::Ask => self.toggle_panel(),
             Hotkey::Lookup => os::copy_selection(|sel| with_app(|a| a.lookup_selection(sel))),
             Hotkey::Speak => {
                 if self.flags.speaking.get() != 0 {
@@ -127,6 +123,7 @@ impl App {
                 }
             }
             Hotkey::Fix => os::copy_selection(|sel| with_app(|a| a.fix_selection(sel))),
+            Hotkey::Talk => self.toggle_voice(),
         }
     }
 }

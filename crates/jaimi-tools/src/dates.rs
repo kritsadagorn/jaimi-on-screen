@@ -257,10 +257,10 @@ fn date_at(s: &str, today: i64, lang: Lang) -> Option<(i64, bool, usize)> {
             let Some(r) = r.strip_prefix(sep) else { continue };
             let Some((m, ml)) = digits(r) else { continue };
             let r = &r[ml..];
-            if let Some(r2) = r.strip_prefix(sep) {
-                if let Some((y, yl)) = digits(r2) {
-                    return valid(year(y, yl, lang), m, d).map(|days| (days, true, lead(&r2[yl..])));
-                }
+            if let Some(r2) = r.strip_prefix(sep)
+                && let Some((y, yl)) = digits(r2)
+            {
+                return valid(year(y, yl, lang), m, d).map(|days| (days, true, lead(&r2[yl..])));
             }
             if m > 12 || d > 31 || m == 0 || d == 0 {
                 return None;
@@ -273,10 +273,10 @@ fn date_at(s: &str, today: i64, lang: Lang) -> Option<(i64, bool, usize)> {
             let r = &r1[ml..];
             let r2 = &r[skip(r)..];
             let r2 = r2.strip_prefix("พ.ศ.").or_else(|| r2.strip_prefix("ค.ศ.")).map_or(r2, str::trim_start);
-            if let Some((y, yl)) = digits(r2) {
-                if yl >= 2 {
-                    return valid(year(y, yl, lang), u32::from(m), d).map(|days| (days, true, lead(&r2[yl..])));
-                }
+            if let Some((y, yl)) = digits(r2)
+                && yl >= 2
+            {
+                return valid(year(y, yl, lang), u32::from(m), d).map(|days| (days, true, lead(&r2[yl..])));
             }
             if d == 0 || d > u32::from(days_in_month(2024, m)) {
                 return None;
@@ -292,10 +292,10 @@ fn date_at(s: &str, today: i64, lang: Lang) -> Option<(i64, bool, usize)> {
     let (d, dl) = digits(r)?;
     let r = &r[dl..];
     let r2 = r.trim_start_matches([',', ' ']);
-    if let Some((y, yl)) = digits(r2) {
-        if yl == 4 {
-            return valid(year(y, yl, lang), u32::from(m), d).map(|days| (days, true, lead(&r2[yl..])));
-        }
+    if let Some((y, yl)) = digits(r2)
+        && yl == 4
+    {
+        return valid(year(y, yl, lang), u32::from(m), d).map(|days| (days, true, lead(&r2[yl..])));
     }
     if d == 0 || d > u32::from(days_in_month(2024, m)) {
         return None;
@@ -319,14 +319,13 @@ fn dates_in(s: &str, today: i64, lang: Lang) -> Vec<(i64, bool, usize, usize)> {
         }
         let prev = s[..i].chars().next_back();
         let starts_word = prev.is_none_or(|c| !c.is_ascii_alphanumeric() && c != '/' && c != '.' && c != '-');
-        if starts_word {
-            if let Some((d, y, used)) = date_at(&s[i..], today, lang) {
-                if used > 0 {
-                    out.push((d, y, i, i + used));
-                    i += used;
-                    continue;
-                }
-            }
+        if starts_word
+            && let Some((d, y, used)) = date_at(&s[i..], today, lang)
+            && used > 0
+        {
+            out.push((d, y, i, i + used));
+            i += used;
+            continue;
         }
         i += s[i..].chars().next().map_or(1, char::len_utf8);
     }

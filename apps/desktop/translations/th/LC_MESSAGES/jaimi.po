@@ -14,11 +14,15 @@ msgstr " (ใช้ไม่ได้ มีแอปอื่นจองไว
 
 #: src/app/words.rs
 msgid "\"{}\" isn't in the dictionary. With an AI set up, Jaimi can look further."
-msgstr "ไม่เจอ \"{}\" ในพจนานุกรม ถ้าตั้ง AI ไว้ เจมี่จะช่วยหาต่อให้"
+msgstr "ไม่เจอ \"{}\" ในพจนานุกรม ถ้าตั้ง AI ไว้ ไจ๋มิจะช่วยหาต่อให้"
 
 #: ui/panel.slint
 msgid "1 rai to sq wa"
 msgstr "1 ไร่ เป็น ตารางวา"
+
+#: src/app/skills.rs
+msgid "1. As a formula. No AI needed:"
+msgstr "1. เป็นสูตร ไม่ต้องใช้ AI:"
 
 #: ui/panel.slint
 msgid "100 f to c"
@@ -32,6 +36,10 @@ msgstr "1234 อ่านว่า"
 msgid "15% of 80"
 msgstr "15% ของ 80"
 
+#: src/app/skills.rs
+msgid "2. Several steps, one per line (Shift+Enter for a new line), the name first:"
+msgstr "2. หลายขั้น บรรทัดละขั้น (Shift+Enter ขึ้นบรรทัดใหม่) บรรทัดแรกเป็นชื่อ:"
+
 #: ui/panel.slint
 msgid "20% off 1,590"
 msgstr "1,590 ลด 20%"
@@ -44,25 +52,53 @@ msgstr "ค.ศ. 2026 เป็น พ.ศ."
 msgid "3 cups to ml"
 msgstr "3 ถ้วย เป็น มล."
 
+#: src/app/skills.rs
+msgid "3. In your own words, with an example and its answer. AI writes it once:"
+msgstr "3. เล่าเป็นคำพูด พร้อมตัวอย่างและคำตอบ AI เขียนให้ครั้งเดียว:"
+
 #: ui/panel.slint
 msgid "5 ft to cm"
 msgstr "5 ฟุต เป็น เซนติเมตร"
 
-#: ui/panel.slint
-msgid "A short chime when Jaimi opens"
-msgstr "เสียงสั้น ๆ ตอนเจมี่เปิดขึ้นมา"
+#: src/app/chat.rs
+msgid "A little louder."
+msgstr "เพิ่มเสียงให้แล้ว"
+
+#: src/app/chat.rs
+msgid "A little quieter."
+msgstr "ลดเสียงให้แล้ว"
 
 #: ui/panel.slint
-msgid "AI (with your own key)"
-msgstr "AI (ใช้ key ของคุณเอง)"
+msgid "A short chime when Jaimi opens"
+msgstr "เสียงสั้น ๆ ตอนไจ๋มิเปิดขึ้นมา"
+
+#: ui/panel.slint
+msgid "AI"
+msgstr "AI"
+
+#: ui/panel.slint
+msgid "AI on this computer"
+msgstr "AI ในเครื่องนี้"
+
+#: ui/panel.slint
+msgid "AI on this computer (free, private)"
+msgstr "AI ในเครื่องนี้ (ฟรี เป็นส่วนตัว)"
 
 #: ui/panel.slint
 msgid "API key"
 msgstr "API key"
 
-#: src/app/speech.rs
-msgid "Add one in Windows Settings / Time and language / Speech / Add voices."
-msgstr "เพิ่มได้ที่ การตั้งค่า Windows / เวลาและภาษา / เสียงพูด / เพิ่มเสียง"
+#: src/app/chat.rs
+msgid "Added to your {}: {}. {} on it now."
+msgstr "เพิ่มใน{}แล้ว: {} ตอนนี้มี {} อย่าง"
+
+#: src/app/chat.rs
+msgid "Already on your {}."
+msgstr "มีอยู่ใน{}แล้ว"
+
+#: ui/panel.slint
+msgid "An allergy, a birthday, what to call you. Each shows in the chat, ready to undo."
+msgstr "เช่น อาหารที่แพ้ วันเกิด ชื่อที่อยากให้เรียก ทุกเรื่องจะขึ้นในแชตให้เห็น และยกเลิกได้ทันที"
 
 #: ui/panel.slint
 msgid "Ask"
@@ -74,11 +110,55 @@ msgstr "ถาม AI"
 
 #: src/snap.rs src/app/dial.rs src/app/events.rs src/app/panel.rs
 msgid "Ask Jaimi"
-msgstr "ถามเจมี่"
+msgstr "ถามไจ๋มิ"
 
 #: ui/panel.slint
 msgid "Ask Jaimi anything"
-msgstr "ถามเจมี่ได้ทุกเรื่อง"
+msgstr "ถามไจ๋มิได้ทุกเรื่อง"
+
+#: src/snap.rs src/app/speech.rs
+msgid "Automatic"
+msgstr "อัตโนมัติ"
+
+#: src/snap.rs src/app/local_ai.rs
+msgid "Best at Thai."
+msgstr "เก่งภาษาไทยที่สุด"
+
+#: ui/panel.slint
+msgid "Bright"
+msgstr "สดใส"
+
+#: ui/panel.slint
+msgid "Calculators for your own work. Write the formula, or describe it and AI writes it once; after that Jaimi works it out exactly, offline. Paste one a friend shared into the chat to add it."
+msgstr "เครื่องคิดเลขสำหรับงานของคุณเอง เขียนเป็นสูตร หรือเล่าให้ AI เขียนให้ครั้งเดียว หลังจากนั้นไจ๋มิคิดให้แม่นและไม่ต้องต่อเน็ต วางสกิลที่เพื่อนแชร์มาในแชทเพื่อเพิ่มได้"
+
+#: ui/panel.slint
+msgid "Cancel"
+msgstr "ยกเลิก"
+
+#: src/app/chat.rs
+msgid "Cancel all {} timers and reminders?"
+msgstr "ยกเลิกการจับเวลาและการเตือนทั้ง {} อันเลยไหม"
+
+#: src/app/chat.rs
+msgid "Cancel them all"
+msgstr "ยกเลิกทั้งหมด"
+
+#: src/app/chat.rs
+msgid "Cancelled them all."
+msgstr "ยกเลิกทั้งหมดแล้ว"
+
+#: src/app/chat.rs
+msgid "Cancelled: {}."
+msgstr "ยกเลิกแล้ว: {}"
+
+#: src/app/skills.rs
+msgid "Check the numbers. If something is off, tell me, starting with \"fix\": fix the tax is on the amount before VAT"
+msgstr "ตรวจตัวเลขก่อนนะ ถ้าตรงไหนไม่ถูก บอกไจ๋มิโดยขึ้นต้นด้วย \"แก้\" เช่น แก้ ภาษีคิดจากยอดก่อน VAT"
+
+#: ui/panel.slint
+msgid "Claude (your own key)"
+msgstr "Claude (ใช้ key ของคุณเอง)"
 
 #: ui/panel.slint
 msgid "Code"
@@ -88,9 +168,17 @@ msgstr "โค้ด"
 msgid "Come out of the edge"
 msgstr "ออกมาจากขอบจอ"
 
-#: ui/panel.slint
+#: src/app/chat.rs ui/panel.slint
 msgid "Coming up"
 msgstr "ที่จะถึง"
+
+#: src/app/skills.rs
+msgid "Copied the recipe of {}. Send it to anyone: pasting it into Jaimi's chat adds the skill."
+msgstr "คัดลอกสูตรของ {} แล้ว ส่งให้ใครก็ได้ วางในช่องแชทของไจ๋มิก็จะได้สกิลนี้"
+
+#: ui/panel.slint
+msgid "Copy to share"
+msgstr "คัดลอกไปแชร์"
 
 #: src/app/panel.rs
 msgid "Couldn't keep the key on this computer. Use the ANTHROPIC_API_KEY or OPENAI_API_KEY environment variable instead."
@@ -105,14 +193,34 @@ msgid "Couldn't read the answer ({})"
 msgstr "อ่านคำตอบไม่ได้ ({})"
 
 #: ui/panel.slint
+msgid "Cute"
+msgstr "น่ารัก"
+
+#: src/snap.rs src/app/own_voice.rs
+msgid "Cute voices that read Thai and English on this computer. A one-time download of {} MB."
+msgstr "เสียงน่ารักที่อ่านได้ทั้งไทยและอังกฤษในเครื่องนี้ ดาวน์โหลดครั้งเดียว {} MB"
+
+#: ui/panel.slint
 msgid "Define"
 msgstr "แปล"
+
+#: ui/panel.slint
+msgid "Delete"
+msgstr "ลบ"
+
+#: src/app/skills.rs
+msgid "Deleted the skill {}."
+msgstr "ลบสกิล {} แล้ว"
 
 #: ui/panel.slint
 msgid "Design"
 msgstr "ออกแบบ"
 
-#: src/snap.rs
+#: ui/panel.slint
+msgid "Dictionary"
+msgstr "พจนานุกรม"
+
+#: src/snap.rs src/app/panel.rs
 msgid "Dictionary: {} (VOLUBILIS Thai-English, CC BY-SA 4.0)"
 msgstr "พจนานุกรม: {} (VOLUBILIS ไทย-อังกฤษ, CC BY-SA 4.0)"
 
@@ -120,9 +228,53 @@ msgstr "พจนานุกรม: {} (VOLUBILIS ไทย-อังกฤษ,
 msgid "Do not disturb"
 msgstr "ไม่รบกวน"
 
+#: src/app/known.rs
+msgid "Doesn't like: {}"
+msgstr "ไม่ชอบ: {}"
+
 #: src/snap.rs src/app/alarms.rs
 msgid "Don't forget"
 msgstr "อย่าลืมนะ"
+
+#: src/snap.rs src/app/known.rs
+msgid "Don't remember"
+msgstr "ไม่ต้องจำ"
+
+#: src/app/known.rs
+msgid "Done. I'll remind you a day before, every year. Next: {}, 09:00."
+msgstr "เรียบร้อย จะเตือนล่วงหน้าหนึ่งวันทุกปี ครั้งถัดไป {} เวลา 09:00"
+
+#: src/app/local_ai.rs src/app/voice.rs ui/panel.slint
+msgid "Download"
+msgstr "ดาวน์โหลด"
+
+#: ui/panel.slint
+msgid "Download Jaimi's voices below first"
+msgstr "ดาวน์โหลดเสียงของไจ๋มิด้านล่างก่อน"
+
+#: src/app/local_ai.rs
+msgid "Downloading the AI ({}). I'll say when it's ready."
+msgstr "กำลังดาวน์โหลด AI ({}) เสร็จแล้วจะบอกนะ"
+
+#: src/app/voice.rs
+msgid "Downloading the Thai speech model, {}%"
+msgstr "กำลังดาวน์โหลดโมเดลเสียงภาษาไทย {}%"
+
+#: src/app/voice.rs
+msgid "Downloading the Thai speech model. I'll say when voice typing is ready."
+msgstr "กำลังดาวน์โหลดโมเดลเสียงภาษาไทย พิมพ์ด้วยเสียงพร้อมเมื่อไรจะบอกนะ"
+
+#: src/app/local_ai.rs
+msgid "Downloading {}, {}%"
+msgstr "กำลังดาวน์โหลด {} {}%"
+
+#: src/snap.rs src/app/speech.rs
+msgid "English inside Thai text is read with the English voice."
+msgstr "คำภาษาอังกฤษในข้อความไทยจะอ่านด้วยเสียงภาษาอังกฤษ"
+
+#: ui/panel.slint
+msgid "English voice"
+msgstr "เสียงภาษาอังกฤษ"
 
 #: ui/panel.slint
 msgid "Every day"
@@ -132,6 +284,10 @@ msgstr "ทุกวัน"
 msgid "Everyday tools"
 msgstr "เครื่องมือประจำวัน"
 
+#: ui/panel.slint
+msgid "Faster"
+msgstr "เร็วขึ้น"
+
 #: src/app/dial.rs src/app/events.rs
 msgid "Fix keyboard language"
 msgstr "แก้ภาษาคีย์บอร์ด"
@@ -139,6 +295,10 @@ msgstr "แก้ภาษาคีย์บอร์ด"
 #: src/snap.rs src/app/panel.rs
 msgid "Fix text typed with the wrong keyboard language"
 msgstr "แก้ข้อความที่พิมพ์ผิดภาษา"
+
+#: src/app/skills.rs
+msgid "For example, {}:"
+msgstr "ตัวอย่าง {}:"
 
 #: ui/panel.slint
 msgid "For peeking out, popping out, the dial and the glow. Higher is smoother and uses a little more CPU, only while moving."
@@ -152,13 +312,49 @@ msgstr "ลืมทั้งหมด"
 msgid "Forgot {}."
 msgstr "ลืม {} แล้ว"
 
+#: src/app/local_ai.rs
+msgid "Free, private and offline after a one-time download of {}."
+msgstr "ฟรี เป็นส่วนตัว และใช้ได้แม้ไม่มีเน็ต แค่ดาวน์โหลดครั้งเดียว {}"
+
+#: src/app/alarms.rs
+msgid "Friday"
+msgstr "วันศุกร์"
+
 #: ui/panel.slint
 msgid "General"
 msgstr "ทั่วไป"
 
+#: src/app/ai.rs
+msgid "Get it from Microsoft"
+msgstr "ดาวน์โหลดจาก Microsoft"
+
+#: src/app/own_voice.rs
+msgid "Getting Jaimi's voices ready, {}%"
+msgstr "กำลังเตรียมเสียงของไจ๋มิ {}%"
+
+#: src/app/voice.rs
+msgid "Getting voice typing ready, {}%"
+msgstr "กำลังเตรียมพิมพ์ด้วยเสียง {}%"
+
+#: src/app/known.rs
+msgid "Good afternoon, {}. How can I help?"
+msgstr "สวัสดีตอนบ่าย {} มีอะไรให้ช่วยไหม"
+
+#: src/app/known.rs
+msgid "Good evening, {}. How can I help?"
+msgstr "สวัสดีตอนเย็น {} มีอะไรให้ช่วยไหม"
+
+#: src/app/known.rs
+msgid "Good morning, {}. How can I help?"
+msgstr "อรุณสวัสดิ์ {} มีอะไรให้ช่วยไหม"
+
 #: src/app/bubble.rs
 msgid "Got it"
 msgstr "รับทราบ"
+
+#: ui/panel.slint
+msgid "Got it. Pause and I'll write it down"
+msgstr "ได้ยินแล้ว หยุดพูดเมื่อไรจะเขียนให้"
 
 #: src/app/chat.rs
 msgid "Got it: {}"
@@ -170,55 +366,167 @@ msgstr "สุขภาพและบ้าน"
 
 #: src/snap.rs src/app/intro.rs
 msgid "Hi, I'm Jaimi"
-msgstr "สวัสดี เจมี่เอง"
+msgstr "สวัสดี ไจ๋มิเอง"
 
 #: src/app/events.rs
 msgid "Hide Jaimi (the tray icon brings it back)"
-msgstr "ซ่อนเจมี่ (เรียกคืนที่ไอคอนถาด)"
+msgstr "ซ่อนไจ๋มิ (เรียกคืนที่ไอคอนถาด)"
 
-#: ui/panel.slint
+#: src/app/known.rs ui/panel.slint
 msgid "How can I help?"
 msgstr "มีอะไรให้ช่วยไหม"
+
+#: ui/panel.slint
+msgid "How skills work"
+msgstr "สกิลทำงานยังไง"
 
 #: src/app/ai.rs
 msgid "I can't help with that one."
 msgstr "เรื่องนี้ช่วยไม่ได้นะ"
 
+#: src/app/voice.rs
+msgid "I can't open a microphone. Is one plugged in and turned on?"
+msgstr "เปิดไมโครโฟนไม่ได้ เสียบไมค์และเปิดไว้หรือยัง"
+
 #: src/app/chat.rs
+msgid "I can't press media keys on this computer."
+msgstr "เครื่องนี้กดปุ่มเพลงให้ไม่ได้"
+
+#: src/app/chat.rs
+msgid "I couldn't find a reminder about {}."
+msgstr "ไม่เจอการเตือนเรื่อง {}"
+
+#: src/app/skills.rs
+msgid "I couldn't get the skill right ({}). Try describing it step by step, with an example and its answer."
+msgstr "ยังทำสกิลให้ถูกไม่ได้ ({}) ลองบอกทีละขั้น พร้อมตัวอย่างและคำตอบที่ควรได้"
+
+#: src/app/voice.rs
+msgid "I couldn't make out any words. Try again a little closer to the microphone."
+msgstr "ฟังไม่ออกเลย ลองพูดใหม่ใกล้ไมค์อีกนิดนะ"
+
+#: src/app/chat.rs src/app/known.rs
 msgid "I couldn't open the memory folder."
 msgstr "เปิดโฟลเดอร์ความจำไม่ได้"
+
+#: src/app/skills.rs
+msgid "I couldn't save it in {}."
+msgstr "บันทึกลง {} ไม่ได้"
+
+#: src/app/chat.rs
+msgid "I didn't catch when. Try: remind me to call mom at 6pm, tomorrow at 9am, or in 30 minutes."
+msgstr "ยังไม่รู้ว่าให้เตือนตอนไหน ลองแบบนี้: เตือนโทรหาแม่ 6 โมงเย็น, พรุ่งนี้ 9 โมง หรือ อีก 30 นาที"
+
+#: src/app/voice.rs
+msgid "I didn't hear anything. Press the microphone and speak."
+msgstr "ไม่ได้ยินอะไรเลย กดปุ่มไมค์แล้วพูดได้เลย"
+
+#: src/app/known.rs
+msgid "I don't eat pork"
+msgstr "ฉันไม่กินหมู"
+
+#: src/app/known.rs
+msgid "I live in Chiang Mai"
+msgstr "อาศัยอยู่ที่เชียงใหม่"
+
+#: src/app/known.rs
+msgid "I usually wake up at 6:30"
+msgstr "ปกติฉันตื่นหกโมงครึ่ง"
+
+#: src/app/known.rs
+msgid "I work as a nurse"
+msgstr "ทำงานเป็นพยาบาล"
 
 #: src/app/chat.rs
 msgid "I'd rather not remember that: it has a phone number, an email or a link in it."
 msgstr "ขอไม่จำอันนี้นะ มีเบอร์โทร อีเมล หรือลิงก์อยู่"
 
-#: src/app/chat.rs
-msgid "I'll remind you \"{}\" at {}."
-msgstr "จะเตือน \"{}\" ตอน {}"
+#: src/snap.rs src/app/known.rs
+msgid "I'll remember: {}."
+msgstr "จำไว้แล้ว: {}"
 
 #: src/app/chat.rs
-msgid "I'll remind you \"{}\" tomorrow at {}."
-msgstr "จะเตือน \"{}\" พรุ่งนี้ตอน {}"
+msgid "I'll remind you \"{}\" {}."
+msgstr "จะเตือน \"{}\" {}"
 
 #: src/snap.rs src/app/intro.rs
 msgid "I'll wait at the edge of your screen. Point at me for shortcuts, click me to ask. Open me when Windows starts?"
-msgstr "เจมี่จะรออยู่ที่ขอบจอ ชี้เมาส์มาที่เจมี่เพื่อดูทางลัด คลิกเพื่อถาม ให้เปิดพร้อม Windows เลยไหม"
+msgstr "ไจ๋มิจะรออยู่ที่ขอบจอ ชี้เมาส์มาที่ไจ๋มิเพื่อดูทางลัด คลิกเพื่อถาม ให้เปิดพร้อม Windows เลยไหม"
+
+#: src/app/known.rs
+msgid "I'm allergic to shrimp"
+msgstr "ฉันแพ้กุ้ง"
+
+#: src/app/known.rs
+msgid "In {} days."
+msgstr "อีก {} วัน"
+
+#: src/app/known.rs
+msgid "It's today!"
+msgstr "วันนี้เลย!"
+
+#: src/app/known.rs
+msgid "It's tomorrow."
+msgstr "พรุ่งนี้แล้ว"
 
 #: src/main.rs
 msgid "Jaimi couldn't start: {}"
-msgstr "เปิดเจมี่ไม่ได้: {}"
+msgstr "เปิดไจ๋มิไม่ได้: {}"
 
 #: ui/panel.slint
 msgid "Jaimi keeps running in the background, in the tray by the clock, and uses almost nothing while idle."
-msgstr "เจมี่ทำงานเบื้องหลังอยู่ในถาดข้างนาฬิกา ตอนว่างแทบไม่กินเครื่อง"
+msgstr "ไจ๋มิทำงานเบื้องหลังอยู่ในถาดข้างนาฬิกา ตอนว่างแทบไม่กินเครื่อง"
+
+#: src/app/speech.rs
+msgid "Jaimi reads aloud with its own voices, Thai and English. They're a one-time download (about 57 MB)."
+msgstr "ไจ๋มิอ่านออกเสียงด้วยเสียงของตัวเอง ทั้งไทยและอังกฤษ ดาวน์โหลดครั้งเดียว (ประมาณ 57 MB)"
+
+#: src/snap.rs src/app/speech.rs
+msgid "Jaimi reads aloud with its own voices, a one-time download below."
+msgstr "ไจ๋มิอ่านออกเสียงด้วยเสียงของตัวเอง ดาวน์โหลดครั้งเดียวได้ด้านล่าง"
+
+#: src/app/skills.rs
+msgid "Jaimi shows a test run first; save it and it works offline. To share one, press copy next to it on the Everyday tools page: pasting that text into anyone's Jaimi adds it."
+msgstr "ไจ๋มิจะลองคิดให้ดูก่อน บันทึกแล้วใช้ได้แม้ไม่มีเน็ต อยากแชร์ให้กดคัดลอกข้างสกิลในหน้าเครื่องมือประจำวัน วางข้อความนั้นในไจ๋มิของใครก็ได้สกิลนี้ไป"
 
 #: src/snap.rs src/app/panel.rs
 msgid "Jaimi {}, open source"
-msgstr "เจมี่ {} โอเพนซอร์ส"
+msgstr "ไจ๋มิ {} โอเพนซอร์ส"
 
 #: src/app/events.rs ui/panel.slint
 msgid "Jaimi's color"
-msgstr "สีของเจมี่"
+msgstr "สีของไจ๋มิ"
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own"
+msgstr "เสียงไจ๋มิ"
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own voice didn't start: {}"
+msgstr "เสียงของไจ๋มิเริ่มทำงานไม่ได้: {}"
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own voice is ready"
+msgstr "เสียงของไจ๋มิพร้อมแล้ว"
+
+#: src/app/own_voice.rs
+msgid "Jaimi's own voice needs the Microsoft Visual C++ runtime: {}"
+msgstr "เสียงของไจ๋มิต้องใช้ Microsoft Visual C++ runtime: {}"
+
+#: ui/panel.slint
+msgid "Jaimi's own voices"
+msgstr "เสียงของไจ๋มิ"
+
+#: src/app/bubble.rs
+msgid "Jaimi's voices"
+msgstr "เสียงของไจ๋มิ"
+
+#: src/app/own_voice.rs
+msgid "Jaimi's voices didn't finish downloading: {}"
+msgstr "ดาวน์โหลดเสียงของไจ๋มิไม่สำเร็จ: {}"
+
+#: src/snap.rs src/app/chat.rs
+msgid "Keep as a skill"
+msgstr "เก็บไว้เป็นสกิล"
 
 #: ui/panel.slint
 msgid "Kept as a few short keywords, on this computer only."
@@ -244,9 +552,21 @@ msgstr "เรียนรู้จากการใช้งานของฉ
 msgid "Lemon"
 msgstr "เลมอน"
 
+#: src/app/local_ai.rs
+msgid "Lighter and quicker."
+msgstr "เบาและเร็วกว่า"
+
+#: src/app/local_ai.rs
+msgid "Lightest, for older computers."
+msgstr "เบาที่สุด สำหรับเครื่องรุ่นเก่า"
+
 #: ui/panel.slint
 msgid "Likes and dislikes"
 msgstr "ชอบและไม่ชอบ"
+
+#: src/app/known.rs
+msgid "Likes: {}"
+msgstr "ชอบ: {}"
 
 #: src/app/mod.rs
 msgid "Lilac"
@@ -256,21 +576,57 @@ msgstr "ม่วงไลแลค"
 msgid "Listen"
 msgstr "ฟัง"
 
+#: ui/panel.slint
+msgid "Listening, speak now"
+msgstr "กำลังฟัง พูดได้เลย"
+
+#: ui/panel.slint
+msgid "Look"
+msgstr "หน้าตา"
+
 #: src/snap.rs src/app/dial.rs src/app/events.rs src/app/panel.rs
 msgid "Look up the selected word"
 msgstr "ค้นคำที่เลือก"
+
+#: ui/panel.slint
+msgid "Make a new skill"
+msgstr "สร้างสกิลใหม่"
+
+#: src/app/ai.rs
+msgid "Make it a skill"
+msgstr "ทำเป็นสกิล"
+
+#: src/app/skills.rs
+msgid "Making a skill"
+msgstr "การสร้างสกิล"
+
+#: src/app/skills.rs
+msgid "Making a skill from a description needs AI once (after that it works offline). Without AI, write it as a formula: make a skill: shipping = weight × 20 + 30. Or turn on AI in Settings, or paste a skill someone shared."
+msgstr "สร้างสกิลจากคำอธิบายต้องใช้ AI ครั้งเดียว (หลังจากนั้นใช้ได้แม้ไม่มีเน็ต) ถ้าไม่มี AI เขียนเป็นสูตรได้ เช่น สร้างสกิล: ค่าส่ง = น้ำหนัก × 20 + 30 หรือเปิด AI ในตั้งค่า หรือวางสกิลที่คนอื่นแชร์มา"
+
+#: src/app/skills.rs
+msgid "Matches your example."
+msgstr "ตรงกับตัวอย่างที่ให้มา"
 
 #: src/app/events.rs ui/panel.slint
 msgid "Memory"
 msgstr "ความจำ"
 
-#: src/app/chat.rs
+#: src/app/chat.rs src/app/known.rs
 msgid "Memory is full (32 things). Delete some old ones on the Memory page first."
 msgstr "ความจำเต็มแล้ว (32 เรื่อง) ลบเรื่องเก่าในหน้า ความจำ ก่อนนะ"
+
+#: src/app/voice.rs
+msgid "Microphone settings"
+msgstr "ตั้งค่าไมโครโฟน"
 
 #: src/app/mod.rs
 msgid "Mint"
 msgstr "มินต์"
+
+#: ui/panel.slint
+msgid "Model"
+msgstr "โมเดล"
 
 #: src/snap.rs src/app/panel.rs
 msgid "Model (empty = claude-opus-5-5)"
@@ -280,13 +636,33 @@ msgstr "โมเดล (ว่างไว้ = claude-opus-5-5)"
 msgid "Model, like gpt-4o-mini or llama3.2"
 msgstr "โมเดล เช่น gpt-4o-mini หรือ llama3.2"
 
+#: src/app/alarms.rs
+msgid "Monday"
+msgstr "วันจันทร์"
+
+#: src/app/dial.rs ui/panel.slint
+msgid "My skills"
+msgstr "สกิลของฉัน"
+
+#: ui/panel.slint
+msgid "Natural"
+msgstr "ธรรมชาติ"
+
+#: src/app/skills.rs
+msgid "New skill: {}"
+msgstr "สกิลใหม่: {}"
+
+#: ui/stage.slint
+msgid "Next track"
+msgstr "เพลงถัดไป"
+
+#: src/app/chat.rs
+msgid "Next track."
+msgstr "ข้ามไปเพลงถัดไปแล้ว"
+
 #: src/app/ai.rs
 msgid "No API key yet."
 msgstr "ยังไม่ได้ใส่ API key"
-
-#: src/app/speech.rs
-msgid "No Thai voice yet"
-msgstr "ยังไม่มีเสียงอ่านภาษาไทย"
 
 #: src/app/words.rs
 msgid "No dictionary pack yet. Put a .jdict file next to jaimi.exe and try again."
@@ -300,6 +676,10 @@ msgstr "ยังไม่มีแพ็กพจนานุกรม วา�
 msgid "No dictionary yet"
 msgstr "ยังไม่มีพจนานุกรม"
 
+#: src/app/skills.rs
+msgid "No example to check it against: look the numbers over."
+msgstr "ไม่มีตัวอย่างให้เทียบ ดูตัวเลขให้ดีก่อนบันทึกนะ"
+
 #: src/app/panel.rs
 msgid "No key yet (a model on this computer, like Ollama, needs none)."
 msgstr "ยังไม่มี key (โมเดลในเครื่องอย่าง Ollama ไม่ต้องใช้ key)"
@@ -308,13 +688,29 @@ msgstr "ยังไม่มี key (โมเดลในเครื่อง
 msgid "No key yet."
 msgstr "ยังไม่มี key"
 
+#: src/app/skills.rs
+msgid "No skills yet. Make one: make a skill: how you work it out, with an example."
+msgstr "ยังไม่มีสกิล สร้างได้โดยพิมพ์ สร้างสกิล: แล้วตามด้วยวิธีคิดและตัวอย่าง"
+
+#: src/app/chat.rs
+msgid "No timer is running."
+msgstr "ตอนนี้ไม่มีการจับเวลา"
+
+#: src/app/chat.rs
+msgid "No timers or reminders right now."
+msgstr "ตอนนี้ไม่มีการจับเวลาหรือการเตือน"
+
 #: src/app/speech.rs
 msgid "No voice yet"
 msgstr "ยังไม่มีเสียงอ่าน"
 
-#: src/app/panel.rs
+#: src/snap.rs src/app/panel.rs
 msgid "Nobody. Everything runs on this computer."
 msgstr "ไม่คุยกับใคร ทุกอย่างทำงานในเครื่องนี้"
+
+#: ui/panel.slint
+msgid "Normal"
+msgstr "ปกติ"
 
 #: src/app/words.rs
 msgid "Not in the dictionary"
@@ -340,9 +736,17 @@ msgstr "โน้ต"
 msgid "Nothing about {} in memory."
 msgstr "ไม่มีเรื่อง {} ในความจำ"
 
+#: src/app/known.rs
+msgid "Nothing about {} yet."
+msgstr "ยังไม่มีเรื่อง {}"
+
 #: ui/panel.slint
 msgid "Nothing yet"
 msgstr "ยังไม่มี"
+
+#: src/app/known.rs
+msgid "Nothing yet."
+msgstr "ยังไม่มีอะไรเลย"
 
 #: ui/panel.slint
 msgid "Nothing yet. Try: note: buy eggs"
@@ -353,6 +757,10 @@ msgid "Nothing yet. Try: remind me to stretch at 4pm"
 msgstr "ยังไม่มี ลองพิมพ์: เตือนยืดเส้นตอนบ่ายสี่"
 
 #: ui/panel.slint
+msgid "Notice what I say about myself"
+msgstr "จำสิ่งที่ฉันเล่าเกี่ยวกับตัวเอง"
+
+#: ui/panel.slint
 msgid "Off"
 msgstr "ปิด"
 
@@ -360,13 +768,21 @@ msgstr "ปิด"
 msgid "Office"
 msgstr "ออฟฟิศ"
 
-#: src/app/ai.rs
+#: src/app/known.rs
+msgid "Okay, forgotten."
+msgstr "โอเค ลืมแล้ว"
+
+#: src/app/ai.rs src/app/skills.rs
 msgid "One moment, still answering the last one."
 msgstr "รอคำตอบก่อนหน้าแป๊บนึงนะ"
 
 #: ui/panel.slint
 msgid "Only fav.txt and note.txt"
 msgstr "เฉพาะ fav.txt และ note.txt"
+
+#: src/snap.rs src/app/known.rs
+msgid "Only on this computer. The Memory page has everything."
+msgstr "เก็บไว้ในเครื่องนี้เท่านั้น ดูทั้งหมดได้ที่หน้าความจำ"
 
 #: ui/panel.slint
 msgid "Open folder"
@@ -381,12 +797,16 @@ msgid "Open when Windows starts"
 msgstr "เปิดพร้อม Windows"
 
 #: ui/panel.slint
-msgid "OpenAI and others"
-msgstr "OpenAI และอื่น ๆ"
+msgid "OpenAI or similar (your own key)"
+msgstr "OpenAI หรือที่คล้ายกัน (ใช้ key ของคุณเอง)"
 
 #: src/app/mod.rs
 msgid "Other"
 msgstr "อื่น ๆ"
+
+#: ui/stage.slint
+msgid "Pause"
+msgstr "หยุดชั่วคราว"
 
 #: ui/panel.slint
 msgid "Pick one, change the numbers, press Enter. Works offline, without AI."
@@ -396,9 +816,29 @@ msgstr "เลือกตัวอย่าง แก้ตัวเลข แ�
 msgid "Pink"
 msgstr "ชมพู"
 
+#: ui/stage.slint
+msgid "Play"
+msgstr "เล่น"
+
+#: src/app/chat.rs
+msgid "Play or pause."
+msgstr "กดเล่นหรือหยุดให้แล้ว"
+
 #: ui/panel.slint
 msgid "Press again to confirm"
 msgstr "กดอีกครั้งเพื่อยืนยัน"
+
+#: ui/stage.slint
+msgid "Previous track"
+msgstr "เพลงก่อนหน้า"
+
+#: src/app/chat.rs
+msgid "Previous track."
+msgstr "กลับไปเพลงก่อนหน้าแล้ว"
+
+#: ui/panel.slint
+msgid "Privacy and about"
+msgstr "ความเป็นส่วนตัวและข้อมูลแอป"
 
 #: src/app/words.rs
 msgid "Put a .jdict file next to jaimi.exe and try again."
@@ -406,7 +846,7 @@ msgstr "วางไฟล์ .jdict ไว้ข้าง jaimi.exe แล้�
 
 #: src/app/events.rs
 msgid "Quit Jaimi"
-msgstr "ปิดเจมี่"
+msgstr "ปิดไจ๋มิ"
 
 #: ui/panel.slint
 msgid "Read answers aloud"
@@ -421,16 +861,48 @@ msgid "Read the selection aloud"
 msgstr "อ่านข้อความที่เลือก"
 
 #: ui/panel.slint
+msgid "Reading aloud"
+msgstr "อ่านออกเสียง"
+
+#: src/snap.rs src/app/local_ai.rs
+msgid "Ready. Answers are written on this computer; nothing you ask leaves it. Small AIs can get facts wrong, so check what matters."
+msgstr "พร้อมใช้ คำตอบเขียนขึ้นในเครื่องนี้ สิ่งที่ถามไม่ออกไปไหน AI ตัวเล็กอาจตอบข้อเท็จจริงผิดได้ เรื่องสำคัญควรเช็กอีกที"
+
+#: src/snap.rs src/app/own_voice.rs
+msgid "Ready. The sound is made on this computer; nothing is sent anywhere."
+msgstr "พร้อมแล้ว เสียงสร้างในเครื่องนี้ ไม่มีอะไรส่งออกไปไหน"
+
+#: ui/panel.slint
 msgid "Remind"
 msgstr "เตือน"
+
+#: src/snap.rs src/app/known.rs
+msgid "Remind me every year"
+msgstr "เตือนทุกปี"
 
 #: src/app/events.rs ui/panel.slint
 msgid "Reminders and notes"
 msgstr "เตือนและโน้ต"
 
 #: ui/panel.slint
+msgid "Remove"
+msgstr "ลบออก"
+
+#: src/app/alarms.rs
+msgid "Saturday"
+msgstr "วันเสาร์"
+
+#: ui/panel.slint
 msgid "Save"
 msgstr "บันทึก"
+
+#: src/app/skills.rs
+msgid "Save this skill"
+msgstr "บันทึกสกิลนี้"
+
+#: src/app/skills.rs
+msgid "Saved. Type {} any time; it works offline. It's on the Everyday tools page too."
+msgstr "บันทึกแล้ว พิมพ์ {} ได้ทุกเมื่อ ใช้ได้โดยไม่ต้องต่อเน็ต อยู่ในหน้าเครื่องมือด้วย"
 
 #: src/app/words.rs
 msgid "Select a word first, then press {}"
@@ -452,9 +924,13 @@ msgstr "ค้าขาย"
 msgid "Send memory with AI questions"
 msgstr "ส่งความจำไปกับคำถาม AI"
 
-#: src/app/ai.rs src/app/events.rs ui/panel.slint
+#: src/app/ai.rs src/app/dial.rs src/app/events.rs src/app/skills.rs ui/panel.slint
 msgid "Settings"
 msgstr "ตั้งค่า"
+
+#: ui/panel.slint
+msgid "Shopping list"
+msgstr "รายการซื้อของ"
 
 #: ui/panel.slint
 msgid "Shortcuts"
@@ -462,11 +938,19 @@ msgstr "ปุ่มลัด"
 
 #: src/app/events.rs
 msgid "Show Jaimi"
-msgstr "แสดงเจมี่"
+msgstr "แสดงไจ๋มิ"
+
+#: ui/panel.slint
+msgid "Show what's playing"
+msgstr "แสดงเพลงที่กำลังเล่น"
 
 #: src/app/mod.rs
 msgid "Sky"
 msgstr "ฟ้า"
+
+#: ui/panel.slint
+msgid "Slower"
+msgstr "ช้าลง"
 
 #: ui/panel.slint
 msgid "Smoothness (frames per second)"
@@ -476,9 +960,33 @@ msgstr "ความลื่นตอนขยับ (FPS)"
 msgid "Snooze 5 min"
 msgstr "เลื่อน 5 นาที"
 
+#: src/app/chat.rs
+msgid "Sound on or off."
+msgstr "เปิดหรือปิดเสียงให้แล้ว"
+
+#: src/app/dial.rs src/app/events.rs
+msgid "Speak instead of typing"
+msgstr "พูดแทนพิมพ์"
+
+#: src/snap.rs src/app/voice.rs
+msgid "Speak instead of typing (Thai for now). Needs a one-time download of {} MB; then it works offline."
+msgstr "พูดแทนพิมพ์ (ตอนนี้รองรับภาษาไทย) ต้องดาวน์โหลดครั้งเดียว {} MB หลังจากนั้นใช้ได้แม้ไม่มีเน็ต"
+
+#: src/snap.rs src/app/panel.rs
+msgid "Speak instead of typing (again to stop)"
+msgstr "พูดแทนพิมพ์ (กดอีกครั้งเพื่อหยุด)"
+
+#: ui/panel.slint
+msgid "Speed"
+msgstr "ความเร็ว"
+
 #: ui/panel.slint
 msgid "Startup sound"
 msgstr "เสียงตอนเปิด"
+
+#: src/app/known.rs
+msgid "Still up, {}? How can I help?"
+msgstr "ยังไม่นอนอีกเหรอ {} มีอะไรให้ช่วยไหม"
 
 #: src/app/mod.rs
 msgid "Stone"
@@ -488,17 +996,81 @@ msgstr "หิน"
 msgid "Study"
 msgstr "เรียน"
 
+#: src/app/alarms.rs
+msgid "Sunday"
+msgstr "วันอาทิตย์"
+
 #: src/app/dial.rs
 msgid "Take a note"
 msgstr "จดโน้ต"
+
+#: src/app/known.rs
+msgid "Tell me things about yourself as we talk, like: I'm allergic to shrimp, or my birthday is 3 March. I'll keep them on this computer."
+msgstr "เล่าเรื่องของคุณระหว่างคุยได้เลย เช่น ฉันแพ้กุ้ง หรือ วันเกิดฉัน 3 มีนาคม ไจ๋มิจะเก็บไว้ในเครื่องนี้"
+
+#: src/app/voice.rs
+msgid "Thai is ready. Speech is turned into text on this computer; nothing you say is kept or sent."
+msgstr "ภาษาไทยพร้อมแล้ว เสียงถูกแปลงเป็นข้อความในเครื่องนี้ สิ่งที่พูดไม่ถูกเก็บและไม่ถูกส่งไปไหน"
+
+#: ui/panel.slint
+msgid "Thai voice"
+msgstr "เสียงภาษาไทย"
+
+#: src/app/skills.rs
+msgid "That doesn't match your example: {}"
+msgstr "ไม่ตรงกับตัวอย่างของคุณ: {}"
 
 #: src/app/words.rs
 msgid "That looks right already."
 msgstr "ข้อความนี้ถูกอยู่แล้ว"
 
-#: src/app/alarms.rs
+#: src/app/skills.rs
+msgid "That name doesn't work: {}"
+msgstr "ใช้ชื่อนี้ไม่ได้ {}"
+
+#: src/app/skills.rs
+msgid "That one is already saved."
+msgstr "อันนั้นบันทึกไปแล้ว"
+
+#: src/app/skills.rs
+msgid "That skill has a mistake in it: {}"
+msgstr "สกิลนี้มีจุดผิด: {}"
+
+#: src/app/alarms.rs src/app/known.rs
 msgid "That's a lot already (50). Cancel some on the Reminders and notes page first."
 msgstr "ตั้งไว้เยอะแล้ว (50 รายการ) ยกเลิกบางอันในหน้า เตือนและโน้ต ก่อนนะ"
+
+#: src/app/known.rs
+msgid "That's what you asked me to call you."
+msgstr "ชื่อที่คุณอยากให้เรียก"
+
+#: src/app/local_ai.rs
+msgid "The AI didn't finish downloading: {}"
+msgstr "ดาวน์โหลด AI ไม่สำเร็จ: {}"
+
+#: src/app/local_ai.rs
+msgid "The AI is ready"
+msgstr "AI พร้อมแล้ว"
+
+#: src/app/local_ai.rs
+msgid "The AI is ready. Ask me anything; it all stays on this computer."
+msgstr "AI พร้อมแล้ว ถามอะไรก็ได้เลย ทุกอย่างอยู่ในเครื่องนี้"
+
+#: src/app/local_ai.rs
+msgid "The AI is still downloading ({}%). I'll say when it's ready."
+msgstr "AI ยังดาวน์โหลดอยู่ ({}%) เสร็จแล้วจะบอกนะ"
+
+#: src/app/ai.rs
+msgid "The AI needs the Microsoft Visual C++ Redistributable (x64), which this computer doesn't have yet. Install it once, then ask again."
+msgstr "AI ต้องใช้ Microsoft Visual C++ Redistributable (x64) ซึ่งเครื่องนี้ยังไม่มี ติดตั้งครั้งเดียวแล้วลองถามใหม่นะ"
+
+#: src/app/skills.rs
+msgid "The AI on this computer couldn't get it right ({}). Claude or OpenAI write skills much better (Settings, AI). Or write the steps yourself, one per line: make a skill: work tax, then lines like before VAT = amount / 1.07"
+msgstr "AI ในเครื่องยังทำไม่ถูก ({}) Claude หรือ OpenAI เขียนสกิลได้ดีกว่ามาก (ตั้งค่า, AI) หรือเขียนขั้นตอนเองบรรทัดละขั้น: สร้างสกิล: ภาษีงาน แล้วตามด้วยบรรทัดอย่าง ก่อน VAT = ยอด / 1.07"
+
+#: src/app/ai.rs
+msgid "The AI on this computer didn't start: {}"
+msgstr "AI ในเครื่องเริ่มทำงานไม่ได้: {}"
 
 #: src/app/ai.rs
 msgid "The AI service answered {}: {}"
@@ -508,13 +1080,41 @@ msgstr "ผู้ให้บริการ AI ตอบกลับ {}: {}"
 msgid "The API key wasn't accepted. Check it in Settings."
 msgstr "API key ใช้ไม่ได้ ลองตรวจในหน้า ตั้งค่า"
 
+#: src/app/skills.rs
+msgid "The full guide"
+msgstr "คู่มือฉบับเต็ม"
+
+#: src/app/voice.rs
+msgid "The microphone gave me only silence. Check that Windows lets apps use it."
+msgstr "ไมโครโฟนส่งมาแต่ความเงียบ ลองดูว่า Windows อนุญาตให้แอปใช้ไมค์หรือยัง"
+
 #: ui/panel.slint
-msgid "Things you asked me to remember"
-msgstr "เรื่องที่สั่งให้จำ"
+msgid "The song and who sings it from Spotify, YouTube and other players, with play, pause, next and previous under Jaimi. Jaimi puts on headphones while music plays."
+msgstr "ชื่อเพลงกับคนร้องจาก Spotify, YouTube และแอปเพลงอื่น พร้อมปุ่มเล่น หยุด เพลงถัดไป และเพลงก่อนหน้าใต้ไจ๋มิ ระหว่างที่มีเพลงเล่น ไจ๋มิจะใส่หูฟังด้วย"
+
+#: src/app/voice.rs
+msgid "The speech model didn't finish downloading: {}"
+msgstr "ดาวน์โหลดโมเดลเสียงไม่สำเร็จ: {}"
+
+#: ui/panel.slint
+msgid "Things you told me"
+msgstr "เรื่องที่คุณเล่าให้ฟัง"
 
 #: src/app/ai.rs
-msgid "This one needs AI. Add your own API key in Settings. Without one, the dictionary, timers, reminders, notes and everyday tools still work."
-msgstr "คำถามนี้ต้องใช้ AI ใส่ API key ของคุณเองได้ที่หน้า ตั้งค่า ถ้าไม่ใส่ก็ยังใช้พจนานุกรม จับเวลา เตือน โน้ต และเครื่องมือประจำวันได้"
+msgid "This one needs AI. Turn on the free AI on this computer in Settings, or add your own API key. Without AI, the dictionary, timers, reminders, notes and everyday tools still work."
+msgstr "อันนี้ต้องใช้ AI เปิด AI ฟรีในเครื่องนี้ได้ที่ตั้งค่า หรือใส่ API key ของคุณเอง ถ้าไม่ใช้ AI พจนานุกรม ตัวจับเวลา การเตือน โน้ต และเครื่องมือประจำวันก็ยังใช้ได้"
+
+#: src/app/skills.rs
+msgid "Three ways to make one:"
+msgstr "สร้างได้ 3 แบบ:"
+
+#: src/app/alarms.rs
+msgid "Thursday"
+msgstr "วันพฤหัสบดี"
+
+#: src/app/chat.rs
+msgid "Tick things off on the Reminders and notes page."
+msgstr "ติ๊กของที่เสร็จแล้วออกได้ในหน้า เตือนและโน้ต"
 
 #: src/app/alarms.rs src/app/chat.rs
 msgid "Time's up"
@@ -528,6 +1128,10 @@ msgstr "จับเวลา"
 msgid "Timer set for {}. It ends at {}."
 msgstr "จับเวลา {} ครบตอน {}"
 
+#: src/app/chat.rs
+msgid "Timer {}: {} left, ends at {}"
+msgstr "จับเวลา {} เหลืออีก {} ครบตอน {}"
+
 #: src/snap.rs src/app/panel.rs
 msgid "Timer, {}"
 msgstr "จับเวลา {}"
@@ -536,13 +1140,41 @@ msgstr "จับเวลา {}"
 msgid "Timers and reminders"
 msgstr "จับเวลาและเตือน"
 
+#: src/app/local_ai.rs
+msgid "To answer this on your computer, I need the AI once: {}, {}. After that it works offline and nothing you ask leaves this computer."
+msgstr "ถ้าจะให้ตอบในเครื่องนี้ ต้องดาวน์โหลด AI ก่อนครั้งเดียว: {} ขนาด {} หลังจากนั้นใช้ได้แม้ไม่มีเน็ต และสิ่งที่ถามจะไม่ออกไปนอกเครื่อง"
+
+#: src/app/voice.rs
+msgid "To speak instead of typing, I need a Thai speech model once: {} MB. It runs on this computer; nothing you say leaves it."
+msgstr "จะพูดแทนพิมพ์ได้ ต้องดาวน์โหลดโมเดลเสียงภาษาไทยครั้งเดียว {} MB ทำงานในเครื่องนี้ สิ่งที่พูดไม่ออกไปนอกเครื่อง"
+
+#: ui/panel.slint
+msgid "To-do"
+msgstr "สิ่งที่ต้องทำ"
+
+#: src/app/known.rs
+msgid "Tomorrow: {} ({})"
+msgstr "พรุ่งนี้: {} ({})"
+
+#: ui/panel.slint
+msgid "Tone"
+msgstr "โทนเสียง"
+
 #: src/app/ai.rs
 msgid "Too many requests, or out of credit. Try again in a little while."
 msgstr "เรียกถี่เกินไปหรือเครดิตหมด ลองใหม่อีกสักครู่"
 
+#: src/app/chat.rs
+msgid "Took {} off your {}."
+msgstr "เอา {} ออกจาก{}แล้ว"
+
 #: ui/panel.slint
 msgid "Tools"
 msgstr "เครื่องมือ"
+
+#: src/app/dial.rs
+msgid "Tuck Jaimi into the edge"
+msgstr "ซ่อนไจ๋มิไว้ข้างจอ"
 
 #: src/app/events.rs
 msgid "Tuck into the screen edge"
@@ -552,45 +1184,185 @@ msgstr "ซ่อนชิดขอบจอ"
 msgid "Tuck into the screen edge when idle"
 msgstr "หลบเข้าขอบจอเองเมื่อไม่ได้ใช้"
 
+#: src/app/alarms.rs
+msgid "Tuesday"
+msgstr "วันอังคาร"
+
+#: src/app/skills.rs
+msgid "Type it like: {}"
+msgstr "พิมพ์แบบนี้: {}"
+
 #: src/snap.rs src/app/mod.rs
 msgid "VOLUBILIS by Belisan (CC BY-SA 4.0)"
 msgstr "VOLUBILIS โดย Belisan (CC BY-SA 4.0)"
 
 #: ui/panel.slint
-msgid "Voice and dictionary"
-msgstr "เสียงและพจนานุกรม"
-
-#: src/app/bubble.rs
-msgid "Voice settings"
-msgstr "ตั้งค่าเสียง"
+msgid "Voice"
+msgstr "เสียง"
 
 #: ui/panel.slint
-msgid "Voices"
-msgstr "เสียงอ่าน"
+msgid "Voice typing"
+msgstr "พิมพ์ด้วยเสียง"
 
-#: src/snap.rs src/app/panel.rs
-msgid "Voices: Thai {}, English {}"
-msgstr "เสียงอ่าน: ไทย {} / อังกฤษ {}"
+#: src/app/voice.rs
+msgid "Voice typing didn't work: {}"
+msgstr "พิมพ์ด้วยเสียงไม่สำเร็จ: {}"
+
+#: src/app/voice.rs
+msgid "Voice typing is ready"
+msgstr "พิมพ์ด้วยเสียงพร้อมแล้ว"
+
+#: src/app/voice.rs
+msgid "Voice typing is ready. Press the microphone, speak, and I'll write it down."
+msgstr "พิมพ์ด้วยเสียงพร้อมแล้ว กดปุ่มไมค์แล้วพูดได้เลย เดี๋ยวจดให้"
+
+#: src/app/voice.rs
+msgid "Voice typing is still downloading ({}%). I'll say when it's ready."
+msgstr "ยังดาวน์โหลดอยู่ ({}%) พร้อมเมื่อไรจะบอกนะ"
+
+#: ui/stage.slint
+msgid "Volume {}%"
+msgstr "เสียง {}%"
+
+#: src/app/ai.rs
+msgid "Waking up the AI on this computer. The first answer takes a little longer."
+msgstr "กำลังปลุก AI ในเครื่อง คำตอบแรกจะช้ากว่าปกตินิดหน่อย"
+
+#: src/snap.rs src/app/known.rs
+msgid "Want me to remind you a day before, every year?"
+msgstr "ให้เตือนล่วงหน้าหนึ่งวันทุกปีไหม"
+
+#: src/app/alarms.rs
+msgid "Wednesday"
+msgstr "วันพุธ"
+
+#: src/app/known.rs
+msgid "What I remember"
+msgstr "สิ่งที่ไจ๋มิจำไว้"
+
+#: src/app/dial.rs
+msgid "What Jaimi remembers"
+msgstr "สิ่งที่ไจ๋มิจำไว้"
 
 #: src/app/bubble.rs src/app/words.rs
 msgid "What does \"{}\" mean?"
 msgstr "\"{}\" แปลว่าอะไร"
 
+#: src/app/skills.rs
+msgid "What should I call it? Type a short name, like work tax. Then type the name and the amount any time: work tax 5000"
+msgstr "จะให้เรียกว่าอะไรดี พิมพ์ชื่อสั้น ๆ มาเลย เช่น ภาษีงาน แล้วต่อไปพิมพ์ชื่อตามด้วยยอดได้ทุกเมื่อ เช่น ภาษีงาน 5000"
+
+#: src/app/chat.rs
+msgid "What should I remind you about, and when? Like: remind me to call mom at 6pm"
+msgstr "ให้เตือนเรื่องอะไร ตอนไหนดี เช่น: เตือนโทรหาแม่ 6 โมงเย็น"
+
+#: src/app/known.rs
+msgid "What you don't eat or are allergic to."
+msgstr "สิ่งที่คุณไม่กินหรือแพ้"
+
+#: src/app/known.rs
+msgid "What you told me you do."
+msgstr "งานที่เคยบอกไว้"
+
+#: src/app/known.rs
+msgid "What you told me you're allergic to."
+msgstr "สิ่งที่คุณบอกว่าแพ้"
+
+#: src/app/chat.rs
+msgid "When should I remind you to {}? Say a time, like 8pm, tomorrow 9am, or in 30 minutes."
+msgstr "ให้เตือน{}ตอนไหนดี บอกเวลาได้เลย เช่น สองทุ่ม พรุ่งนี้ 9 โมง หรือ อีก 30 นาที"
+
+#: src/app/known.rs
+msgid "When you usually wake up."
+msgstr "เวลาที่คุณตื่นตามปกติ"
+
+#: src/app/known.rs
+msgid "Where you told me you live."
+msgstr "ที่ที่เคยบอกว่าอยู่"
+
+#: src/app/skills.rs
+msgid "Which skill? Your skills are on the Everyday tools page."
+msgstr "สกิลไหนนะ ดูรายการสกิลได้ในหน้าเครื่องมือ"
+
 #: ui/panel.slint
 msgid "Who Jaimi talks to"
-msgstr "เจมี่คุยกับใครบ้าง"
+msgstr "ไจ๋มิคุยกับใครบ้าง"
+
+#: ui/panel.slint
+msgid "Who answers"
+msgstr "ใครเป็นคนตอบ"
+
+#: src/snap.rs src/app/chat.rs
+msgid "With what you told me"
+msgstr "คิดจากที่คุณเคยบอกไว้"
+
+#: ui/panel.slint
+msgid "Without AI, the dictionary, timers, reminders, notes and everyday tools still work."
+msgstr "ถึงไม่ใช้ AI พจนานุกรม ตัวจับเวลา การเตือน โน้ต และเครื่องมือประจำวันก็ยังใช้ได้"
 
 #: ui/panel.slint
 msgid "Words looked up: {}"
 msgstr "คำที่เคยค้น: {}"
 
+#: src/app/skills.rs
+msgid "Words the formula uses become the numbers you type: shipping 3"
+msgstr "คำในสูตรจะกลายเป็นตัวเลขที่คุณพิมพ์: ค่าส่ง 3"
+
 #: ui/panel.slint
 msgid "Writing"
 msgstr "งานเขียน"
 
+#: ui/panel.slint
+msgid "Writing down what you said"
+msgstr "กำลังจดสิ่งที่พูด"
+
+#: src/app/skills.rs
+msgid "Writing the skill and checking it. The AI on this computer takes a minute or two for this."
+msgstr "กำลังเขียนสกิลและตรวจให้ AI ในเครื่องใช้เวลาประมาณหนึ่งถึงสองนาที"
+
+#: src/app/skills.rs
+msgid "Writing the skill and checking it..."
+msgstr "กำลังเขียนสกิลและตรวจให้..."
+
 #: src/app/bubble.rs
 msgid "Yes, open with Windows"
 msgstr "เปิดพร้อม Windows"
+
+#: src/app/known.rs
+msgid "You haven't told me yet. Just say it, like: {}"
+msgstr "ยังไม่เคยบอกเลย พิมพ์บอกได้เลย เช่น {}"
+
+#: ui/panel.slint
+msgid "Your own key"
+msgstr "key ของคุณเอง"
+
+#: src/app/chat.rs
+msgid "Your shopping list is empty. Try: add milk to my shopping list"
+msgstr "รายการซื้อของยังว่างอยู่ ลองพิมพ์: เพิ่มนมในรายการซื้อของ"
+
+#: src/app/skills.rs
+msgid "Your skill: {}"
+msgstr "สกิลของคุณ: {}"
+
+#: src/app/skills.rs
+msgid "Your skills:"
+msgstr "สกิลของคุณ:"
+
+#: src/app/chat.rs
+msgid "Your to-do list is empty. Try: add call the bank to my to-do list"
+msgstr "สิ่งที่ต้องทำยังว่างอยู่ ลองพิมพ์: เพิ่มโทรหาธนาคารในสิ่งที่ต้องทำ"
+
+#: ui/panel.slint
+msgid "a formula, or in your own words"
+msgstr "เป็นสูตร หรือเล่าเป็นคำพูด"
+
+#: src/app/known.rs
+msgid "allergic to {}"
+msgstr "แพ้{}"
+
+#: src/app/alarms.rs
+msgid "at {}"
+msgstr "ตอน {}"
 
 #: ui/panel.slint
 msgid "baht text 1,250.50"
@@ -599,6 +1371,14 @@ msgstr "1,250.50 บาท เป็นตัวหนังสือ"
 #: ui/panel.slint
 msgid "bmi 170 65"
 msgstr "bmi สูง 170 หนัก 65"
+
+#: src/app/known.rs
+msgid "call me Sam"
+msgstr "เรียกฉันว่าแซม"
+
+#: src/app/known.rs
+msgid "call you {}"
+msgstr "เรียกคุณว่า {}"
 
 #: ui/panel.slint
 msgid "cost 80 margin 30%"
@@ -628,9 +1408,49 @@ msgstr "ความหมาย "
 msgid "define {}"
 msgstr "ความหมาย {}"
 
+#: src/snap.rs src/app/alarms.rs
+msgid "every day"
+msgstr "ทุกวัน"
+
+#: src/app/alarms.rs
+msgid "every day at {}"
+msgstr "ทุกวันตอน {}"
+
+#: src/app/alarms.rs
+msgid "every year"
+msgstr "ทุกปี"
+
+#: src/app/alarms.rs
+msgid "every year on {}"
+msgstr "ทุกปีวันที่ {}"
+
+#: src/app/alarms.rs
+msgid "every {}"
+msgstr "ทุก{}"
+
+#: src/app/alarms.rs
+msgid "every {} at {}"
+msgstr "ทุก{} ตอน {}"
+
+#: src/app/alarms.rs
+msgid "every {}, daytime"
+msgstr "ทุก {} ช่วงกลางวัน"
+
+#: src/app/alarms.rs
+msgid "every {}, from 07:00 to 22:00"
+msgstr "ทุก {} ตั้งแต่ 07:00 ถึง 22:00"
+
+#: src/app/own_voice.rs
+msgid "female"
+msgstr "ผู้หญิง"
+
 #: ui/panel.slint
 msgid "flip a coin"
 msgstr "โยนเหรียญ"
+
+#: ui/panel.slint
+msgid "how to make a skill"
+msgstr "วิธีสร้างสกิล"
 
 #: ui/panel.slint
 msgid "in 30 days"
@@ -644,21 +1464,69 @@ msgstr "ค่าจ้าง 10,000 หัก ณ ที่จ่าย 3%"
 msgid "loan 500,000 5% 5 years"
 msgstr "กู้ 500,000 ดอกเบี้ย 5% 5 ปี"
 
-#: src/snap.rs src/app/panel.rs
-msgid "not yet"
-msgstr "ยังไม่มี"
+#: ui/panel.slint
+msgid "make a skill: "
+msgstr "สร้างสกิล: "
+
+#: src/app/skills.rs
+msgid "make a skill: commission is 15% of the premium, 20% for health, minus 3% tax. e.g. 10000 health = 1940"
+msgstr "สร้างสกิล: ค่าคอมได้ 15% ของเบี้ย ประกันสุขภาพได้ 20% แล้วหักภาษี 3% เช่น 10000 สุขภาพ ได้ 1940"
+
+#: src/app/skills.rs
+msgid "make a skill: shipping = weight × 20 + 30"
+msgstr "สร้างสกิล: ค่าส่ง = น้ำหนัก × 20 + 30"
+
+#: src/app/skills.rs
+msgid ""
+"make a skill: work tax\n"
+"before VAT = amount / 1.07\n"
+"tax 3% = before VAT × 3%\n"
+"pay = amount - tax 3%"
+msgstr ""
+"สร้างสกิล: ภาษีงาน\n"
+"ก่อน VAT = ยอด / 1.07\n"
+"หัก 3% = ก่อน VAT × 3%\n"
+"จ่ายจริง = ยอด - หัก 3%"
+
+#: src/app/own_voice.rs
+msgid "male"
+msgstr "ผู้ชาย"
+
+#: src/app/known.rs
+msgid "my mom's birthday is 12 August"
+msgstr "วันเกิดแม่ 12 สิงหาคม"
+
+#: src/app/known.rs
+msgid "my partner's name is Mint"
+msgstr "แฟนชื่อขนุน"
 
 #: src/app/dial.rs ui/panel.slint
 msgid "note: "
 msgstr "จดว่า "
 
+#: src/app/alarms.rs
+msgid "on {} at {}"
+msgstr "{} ตอน {}"
+
+#: src/app/known.rs
+msgid "our anniversary is 3 March"
+msgstr "วันครบรอบ 3 มีนาคม"
+
 #: ui/panel.slint
 msgid "remind me to "
 msgstr "เตือน"
 
+#: src/snap.rs
+msgid "remind me to call the dentist about moving my appointment to next Friday afternoon, and to bring the insurance card and the old x-ray"
+msgstr "เตือนให้โทรหาหมอฟันเรื่องเลื่อนนัดเป็นบ่ายวันศุกร์หน้า แล้วก็อย่าลืมเอาบัตรประกันกับฟิล์มเอกซเรย์เก่าไปด้วย"
+
 #: ui/panel.slint
 msgid "save 1,000 a month 3% 5 years"
 msgstr "ฝาก 1,000 ทุกเดือน 3% 5 ปี"
+
+#: src/app/chat.rs
+msgid "shopping list"
+msgstr "รายการซื้อของ"
 
 #: ui/panel.slint
 msgid "sleep now"
@@ -669,12 +1537,24 @@ msgid "split 1,200 by 4"
 msgstr "หาร 1,200 4 คน"
 
 #: ui/panel.slint
+msgid "three ways, with examples"
+msgstr "3 แบบ พร้อมตัวอย่าง"
+
+#: ui/panel.slint
 msgid "time in Tokyo"
 msgstr "ตอนนี้โตเกียวกี่โมง"
 
 #: ui/panel.slint
 msgid "timer "
 msgstr "ตั้งเวลา "
+
+#: src/app/chat.rs
+msgid "to-do list"
+msgstr "สิ่งที่ต้องทำ"
+
+#: src/app/alarms.rs
+msgid "tomorrow at {}"
+msgstr "พรุ่งนี้ตอน {}"
 
 #: ui/panel.slint
 msgid "vat 10,700 included"
@@ -692,21 +1572,97 @@ msgstr "1/1/2570 ตรงกับวันอะไร"
 msgid "what should I eat"
 msgstr "กินอะไรดี"
 
-#: src/snap.rs src/app/panel.rs
-msgid "yes"
-msgstr "มีแล้ว"
+#: src/app/known.rs
+msgid "you don't eat {}"
+msgstr "ไม่กิน{}"
+
+#: src/app/known.rs
+msgid "you don't like {}"
+msgstr "ไม่ชอบ{}"
+
+#: src/app/known.rs
+msgid "you like {}"
+msgstr "ชอบ{}"
+
+#: src/app/known.rs
+msgid "you live in {}"
+msgstr "อยู่ที่{}"
+
+#: src/app/known.rs
+msgid "you made Jaimi"
+msgstr "คุณเป็นคนสร้างไจ๋มิ"
+
+#: src/app/known.rs
+msgid "you usually pay {} service"
+msgstr "ปกติจ่ายค่าบริการ {}"
+
+#: src/app/known.rs
+msgid "you usually wake up at {}"
+msgstr "ปกติตื่น {}"
+
+#: src/app/known.rs
+msgid "you work as {}"
+msgstr "ทำงานเป็น{}"
+
+#: src/app/known.rs
+msgid "your anniversary"
+msgstr "วันครบรอบ"
+
+#: src/app/known.rs
+msgid "your anniversary is {}"
+msgstr "วันครบรอบ {}"
+
+#: src/app/known.rs
+msgid "your birthday"
+msgstr "วันเกิดคุณ"
+
+#: src/app/known.rs
+msgid "your birthday is {}"
+msgstr "วันเกิดคุณ {}"
+
+#: src/app/known.rs
+msgid "your wedding anniversary"
+msgstr "วันครบรอบแต่งงาน"
+
+#: src/app/known.rs
+msgid "your wedding anniversary is {}"
+msgstr "วันครบรอบแต่งงาน {}"
+
+#: src/app/known.rs
+msgid "your {} is {}"
+msgstr "{}ชื่อ {}"
 
 #: src/app/alarms.rs
 msgid "{} ({} min late)"
 msgstr "{} (เลยมา {} นาที)"
 
+#: src/app/known.rs
+msgid "{} doesn't eat {}"
+msgstr "{}ไม่กิน{}"
+
+#: src/app/known.rs
+msgid "{} doesn't like {}"
+msgstr "{}ไม่ชอบ{}"
+
 #: src/app/mod.rs
 msgid "{} hr"
 msgstr "{} ชั่วโมง"
 
+#: src/app/known.rs
+msgid "{} is allergic to {}"
+msgstr "{}แพ้{}"
+
 #: src/app/alarms.rs
 msgid "{} is over"
 msgstr "ครบ {} แล้ว"
+
+#: src/app/chat.rs
+msgid "{} isn't on your {}."
+msgstr "ไม่มี {} ใน{}"
+
+#: src/app/known.rs
+msgid "{} likes {}"
+msgstr "{}ชอบ{}"
 
 #: src/snap.rs src/app/mod.rs ui/panel.slint
 msgid "{} min"
@@ -716,9 +1672,22 @@ msgstr "{} นาที"
 msgid "{} sec"
 msgstr "{} วินาที"
 
-#: src/snap.rs src/app/panel.rs
+#: src/app/known.rs
+msgid "{}'s birthday"
+msgstr "วันเกิด{}"
+
+#: src/app/known.rs
+msgid "{}'s birthday is {}"
+msgstr "วันเกิด{} {}"
+
+#: src/app/alarms.rs
+msgid "{}, don't forget"
+msgstr "{} อย่าลืมนะ"
+
+#: src/app/panel.rs
 msgid "{}, only when you ask the AI, and to sum up memory after the panel closes."
 msgstr "{} เฉพาะตอนถาม AI และตอนย่อความจำหลังปิดแผง"
 
-#~ msgid "When should I remind you? Try again with a time, like: remind me to {} at 8pm, or in 30 minutes."
-#~ msgstr "จะให้เตือนตอนไหน ลองใหม่โดยบอกเวลาด้วย เช่น เตือน{}ตอนสองทุ่ม หรือ อีก 30 นาที"
+#: src/app/skills.rs
+msgid "{}: type it with the numbers, like: {}"
+msgstr "{}: พิมพ์พร้อมตัวเลข เช่น {}"

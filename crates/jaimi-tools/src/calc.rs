@@ -31,7 +31,31 @@ pub(crate) fn run(q: &Query, ctx: &mut Ctx) -> Option<Answer> {
     if !v.is_finite() {
         return Some(Answer::new(ctx.lang.pick("Too big to show", "ตัวเลขใหญ่เกินไป"), shown, ""));
     }
-    Some(Answer::new(num::fmt(v), format!("{shown} ="), num::plain(v)))
+    let a = Answer::new(num::fmt(v), format!("{shown} ="), num::plain(v));
+    Some(match recipe(t, v, p.ops, ctx.lang) {
+        Some(r) => a.with_recipe(r),
+        None => a,
+    })
+}
+
+/// A sum of two or more operations as a skill: its biggest number is the one typed each time ("5000 / 1.07 × 3%":
+/// the 5000). The app checks it gives the same answer before offering it.
+fn recipe(t: &str, v: f64, ops: usize, lang: Lang) -> Option<String> {
+    if ops < 2 || !v.is_finite() {
+        return None;
+    }
+    let (label, result) = match lang {
+        Lang::Th => ("ตัวเลข", "ผลลัพธ์"),
+        Lang::En => ("Number", "Result"),
+    };
+    let (n, start, end) = num::positions(t).into_iter().max_by(|a, b| a.0.abs().total_cmp(&b.0.abs()))?;
+    Some(format!(
+        "{label} = ?\n{result} = {}{label}{}\ncheck: {} = {}",
+        &t[..start],
+        &t[end..],
+        num::plain(n),
+        num::plain(v)
+    ))
 }
 
 /// Word operators to symbols, percent words to `%`.
@@ -415,6 +439,22 @@ mod tests {
     use crate::testing::*;
 
     #[test]
+    fn a_longer_sum_can_be_kept() {
+        let a = ask(Th, "5000 / 1.07 × 3%").unwrap();
+        let r = a.recipe.unwrap();
+        assert!(r.starts_with("ตัวเลข = ?\nผลลัพธ์ = ตัวเลข"), "{r}");
+        let s = crate::skill::parse(&format!("jaimi-skill 1\nภาษีงาน\n{r}")).unwrap();
+        assert_eq!(crate::skill::verify(&s), Ok(()));
+        assert_eq!(crate::skill::run(&s, "ภาษีงาน 10700", true).unwrap().title, "ผลลัพธ์  300.00");
+        let a = ask(En, "24,000 / 240 * 10 * 1.5").unwrap();
+        let s = crate::skill::parse(&format!("jaimi-skill 1\nOT\n{}", a.recipe.unwrap())).unwrap();
+        assert_eq!(crate::skill::verify(&s), Ok(()));
+        assert_eq!(crate::skill::run(&s, "ot 30000", false).unwrap().title, "Result  1,875.00");
+        // one operation is short enough to type
+        assert_eq!(ask(En, "2 + 2").unwrap().recipe, None);
+    }
+
+    #[test]
     fn sums() {
         for (s, want) in [
             ("1+2*3", "7"),
@@ -472,8 +512,10 @@ mod tests {
         assert_eq!(title(En, "1 / 0"), "Can't divide by zero");
     }
 
+    static K: crate::Known = crate::Known { service: None, wake: None, avoid: Vec::new() };
+
     fn ctx() -> crate::Ctx<'static> {
         let r: &'static mut dyn FnMut() -> u64 = Box::leak(Box::new(|| 4));
-        crate::Ctx { lang: En, now: 0, offset: 0, random: r }
+        crate::Ctx { lang: En, now: 0, offset: 0, random: r, known: &K }
     }
 }

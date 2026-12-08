@@ -20,6 +20,14 @@ EXE="target/$TARGET/release/jaimi.exe"
 WINHOME=$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')")
 OUT="$WINHOME/Downloads/Jaimi"
 mkdir -p "$OUT"
+# a running jaimi.exe can't be replaced: close it first (memory and reminders are saved as they change)
+if tasklist.exe /FI "IMAGENAME eq jaimi.exe" 2>/dev/null | grep -qi 'jaimi.exe'; then
+  taskkill.exe /IM jaimi.exe /F >/dev/null 2>&1 || true
+  for _ in $(seq 1 20); do
+    tasklist.exe /FI "IMAGENAME eq jaimi.exe" 2>/dev/null | grep -qi 'jaimi.exe' || break
+    timeout 0.25 tail -f /dev/null || true
+  done
+fi
 cp "$EXE" "$OUT/jaimi.exe"
 echo "jaimi.exe ($(du -h "$EXE" | cut -f1)) -> $(wslpath -w "$OUT")\\jaimi.exe"
 

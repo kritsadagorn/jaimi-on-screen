@@ -30,7 +30,7 @@ const { loadEffect, renderFrames, upscale, canvas, writeVideo } = await import(p
 const { encodePNG } = await import(pathToFileURL(join(PFX, "tools", "lib", "png.mjs")).href);
 const { BODY, LEAF, FACE, PAPER } = await import(pathToFileURL(join(MASCOT, "_jaimi.js")).href);
 
-const STATES = ["idle", "listen", "think", "talk", "sleep", "happy"];
+const STATES = ["idle", "listen", "think", "talk", "sleep", "happy", "music"];
 // body: rim, blush, fill, highlight. leaf: stem, leaf.
 const THEMES = {
   pink: { body: BODY, leaf: LEAF },

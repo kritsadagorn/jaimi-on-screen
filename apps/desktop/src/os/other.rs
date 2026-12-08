@@ -47,6 +47,11 @@ pub fn capture(_: Rect) -> Option<Vec<u8>> {
     None
 }
 pub fn focus(_: &slint::Window) {}
+
+/// Nothing covers a window here.
+pub fn is_covered(_: &slint::Window) -> bool {
+    false
+}
 pub fn menu(_items: &[MenuItem]) -> Option<u32> {
     None
 }
@@ -61,13 +66,43 @@ pub fn busy() -> bool {
     false
 }
 pub fn chime() {}
+
+pub fn media_key(_: jaimi_core::Media) -> bool {
+    false
+}
+/// Development: `JAIMI_FAKE_SONG="title|artist|app"` pretends that plays, to see the music UI on Linux.
+pub fn watch_music(on: bool) {
+    let Ok(fake) = std::env::var("JAIMI_FAKE_SONG") else { return };
+    let mut f = fake.split('|').map(str::to_string);
+    let now = super::NowPlaying {
+        title: f.next().unwrap_or_default(),
+        artist: f.next().unwrap_or_default(),
+        app: f.next().unwrap_or_default(),
+        playing: true,
+        cover: None,
+    };
+    let ev = super::OsEvent::Music(on.then_some(now));
+    slint::Timer::single_shot(std::time::Duration::from_millis(300), move || super::emit(ev));
+}
+pub fn music_press(_: jaimi_core::Media) -> bool {
+    false
+}
+
+/// Development: a pretend volume, so the music ring's wheel can be tried on Linux.
+pub fn music_volume(by: f32) -> bool {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static LEVEL: AtomicU32 = AtomicU32::new(50);
+    let now = (LEVEL.load(Ordering::Relaxed) as f32 + by * 100.0).clamp(0.0, 100.0);
+    LEVEL.store(now as u32, Ordering::Relaxed);
+    let _ = slint::invoke_from_event_loop(move || super::emit(super::OsEvent::Volume(now as u8)));
+    true
+}
 pub fn play_wav(_: &'static [u8]) {}
 pub fn paste_text(_: &str) {}
 
 pub fn open(path: &str) {
     let _ = Command::new("xdg-open").arg(path).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
 }
-pub fn open_voice_settings() {}
 
 pub fn autostart() -> bool {
     false
@@ -93,6 +128,11 @@ pub fn data_dir() -> PathBuf {
         .join("jaimi")
 }
 
+/// Big files that can be downloaded again (voice packs).
+pub fn local_data_dir() -> PathBuf {
+    data_dir()
+}
+
 pub fn local_offset() -> i32 {
     // SAFETY: plain libc calls on stack values
     unsafe {
@@ -103,33 +143,79 @@ pub fn local_offset() -> i32 {
     }
 }
 
-/// (Thai voice, English voice)
-pub fn voices() -> (bool, bool) {
-    let ok = Command::new("espeak-ng").arg("--version").stdout(Stdio::null()).status().is_ok();
-    (ok, ok)
+/// No sound here: keeps the time the sound would take, so speaking ends when it would have (development only).
+pub struct SoundOut {
+    rate: u32,
+    until: std::time::Instant,
 }
 
-/// Returns false when there's no voice for this text.
-pub fn speak(text: &str, id: u64) -> bool {
-    let voice = if super::has_thai(text) { "th" } else { "en" };
-    let child = Command::new("espeak-ng").args(["-v", voice, text]).stdout(Stdio::null()).spawn();
-    match child {
-        Ok(mut c) => {
-            std::thread::spawn(move || {
-                let _ = c.wait();
-                let _ = slint::invoke_from_event_loop(move || super::emit(super::OsEvent::SpeechDone(id)));
-            });
-            true
-        }
-        Err(_) => false,
+impl SoundOut {
+    pub fn open(rate: u32) -> Result<SoundOut, String> {
+        Ok(SoundOut { rate, until: std::time::Instant::now() })
     }
-}
-pub fn stop_speaking() {
-    let _ = Command::new("pkill").arg("espeak-ng").status();
+    pub fn play(&mut self, samples: &[f32]) {
+        let start = self.until.max(std::time::Instant::now());
+        self.until = start + std::time::Duration::from_secs_f64(samples.len() as f64 / f64::from(self.rate));
+    }
+    pub fn busy(&mut self) -> bool {
+        std::time::Instant::now() < self.until
+    }
+    pub fn stop(&mut self) {
+        self.until = std::time::Instant::now();
+    }
 }
 
 pub fn shutdown() {}
 
+/// Programs Jaimi starts: nothing to hide or tie here (development only).
+pub fn quiet_child(_: &mut std::process::Command) {}
+pub fn tie_to_app(_: &std::process::Child) {}
+
 pub fn fatal(msg: &str) {
     eprintln!("{msg}");
+}
+
+/// No microphone here. `JAIMI_FAKE_MIC=clip.wav` (mono 16 kHz) plays a recording as if someone spoke into one, in
+/// real time, with a little quiet before and after: for working on voice typing away from Windows.
+pub struct Mic {
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Mic {
+    pub fn start(mut on_sound: impl FnMut(&[f32]) -> bool + Send + 'static) -> Result<Mic, String> {
+        use std::sync::atomic::Ordering;
+        let path = std::env::var_os("JAIMI_FAKE_MIC").ok_or("no microphone")?;
+        let clip = jaimi_voice::read_wav(std::path::Path::new(&path))?;
+        let quiet = vec![0.0f32; 8_000];
+        let sound: Vec<f32> = quiet.iter().chain(&clip).chain(&quiet).chain(&quiet).chain(&quiet).copied().collect();
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = stop.clone();
+        let thread = std::thread::spawn(move || {
+            for chunk in sound.chunks(1_600) {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                if flag.load(Ordering::Relaxed) || !on_sound(chunk) {
+                    break;
+                }
+            }
+        });
+        Ok(Mic { stop, thread: Some(thread) })
+    }
+
+    pub fn stop(mut self) {
+        self.close();
+    }
+
+    fn close(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+impl Drop for Mic {
+    fn drop(&mut self) {
+        self.close();
+    }
 }

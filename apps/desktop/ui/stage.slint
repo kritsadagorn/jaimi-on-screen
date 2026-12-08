@@ -3,9 +3,127 @@ import { Zen, Px, PixelIcon } from "parts.slint";
 export struct DialItem {
     id: string,
     label: string,
-    // where the button sits, from Jaimi's center (physical px)
+    // where the button sits, from Jaimi's center (physical px), and its angle (degrees, clockwise from the right)
     dx: float,
     dy: float,
+    a: float,
+    // in a slot; the others wait past the ends until the wheel turns the dial
+    shown: bool,
+}
+
+// A round button by the song, like the dial's: glass, pink and a little bigger under the pointer.
+component MediaButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> tip;
+    in property <float> u: 1;
+    in property <length> icon-px;
+    callback pressed();
+    // the mouse wheel over it (logical px, up is positive)
+    callback wheel(float);
+    out property <bool> over: ta.has-hover;
+    accessible-role: button;
+    accessible-label: root.tip;
+    accessible-action-default => { root.pressed(); }
+    property <length> size: (self.over ? 48px : 42px) * root.u;
+    animate size { duration: 160ms; easing: ease-out-back; }
+    width: self.size;
+    height: self.size;
+    border-radius: self.size / 2;
+    background: self.over ? Zen.accent : Zen.glass-strong;
+    animate background { duration: 140ms; }
+    border-width: 1px;
+    border-color: self.over ? Zen.accent.brighter(25%) : Zen.line;
+    drop-shadow-blur: 12px * root.u;
+    drop-shadow-offset-y: 3px * root.u;
+    drop-shadow-color: Zen.shadow;
+    PixelIcon {
+        name: root.icon;
+        width: root.icon-px;
+        height: root.icon-px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        tint: root.over ? Zen.on-accent : Zen.text;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pressed(); }
+        scroll-event(e) => {
+            root.wheel(e.delta-y / 1px);
+            accept
+        }
+    }
+}
+
+// Play or pause, in the middle: the cover as a round pixel disc (like a record) with the button's sign on its label,
+// or, without a cover, a bigger dial button.
+component CoverButton inherits Rectangle {
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <bool> playing;
+    in property <string> tip;
+    in property <float> u: 1;
+    in property <length> icon-px;
+    callback pressed();
+    callback wheel(float);
+    out property <bool> over: ta.has-hover;
+    accessible-role: button;
+    accessible-label: root.tip;
+    accessible-action-default => { root.pressed(); }
+    // whole pixels: 16 cover pixels, 2 or more screen pixels each
+    property <length> art: 16px * max(2, Math.floor(3 * root.u));
+    width: self.art + 8px * root.u;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: !root.has-cover && self.over ? Zen.accent : Zen.glass-strong;
+    animate background { duration: 140ms; }
+    border-width: 1px;
+    border-color: self.over ? Zen.accent.brighter(25%) : Zen.line;
+    drop-shadow-blur: 12px * root.u;
+    drop-shadow-offset-y: 3px * root.u;
+    drop-shadow-color: Zen.shadow;
+    if root.has-cover: Image {
+        width: root.art;
+        height: root.art;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        source: root.cover;
+        image-rendering: pixelated;
+    }
+    // the record's label: the sign on a dot, pink under the pointer
+    if root.has-cover: Rectangle {
+        property <length> sign: 12px * max(1, Math.floor(1.5 * root.u));
+        width: self.sign + 10px * root.u;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.over ? Zen.accent : Zen.glass-strong;
+        animate background { duration: 140ms; }
+        PixelIcon {
+            name: root.playing ? "pause" : "play";
+            width: parent.sign;
+            height: parent.sign;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            tint: root.over ? Zen.on-accent : Zen.text;
+        }
+    }
+    if !root.has-cover: PixelIcon {
+        name: root.playing ? "pause" : "play";
+        width: root.icon-px;
+        height: root.icon-px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        tint: root.over ? Zen.on-accent : Zen.text;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pressed(); }
+        scroll-event(e) => {
+            root.wheel(e.delta-y / 1px);
+            accept
+        }
+    }
 }
 
 // Jaimi on the desktop: the pixel sprite, a soft glow and a pixel outline when it's under the pointer, and the
@@ -45,6 +163,32 @@ export component Stage inherits Window {
     in property <length> ring: 74px;
     in property <angle> ring-from: 0deg;
     in property <angle> ring-span: 360deg;
+    // the part of the window that is on the screen (a button's name stays in it)
+    in property <length> seen-left: 0;
+    in property <length> seen-top: 0;
+    in property <length> seen-right: root.width;
+    in property <length> seen-bottom: root.height;
+
+    // what plays in any app: the cover, the song, who sings it, and its buttons
+    in property <bool> card-open;
+    // the arc it's on, outside the dial's: where the cover is (from Jaimi), from there to each button (previous at
+    // dir - step, next at dir + step) and its radius
+    in property <angle> music-dir: 90deg;
+    in property <angle> music-step: 24deg;
+    in property <length> music-ring: 148px;
+    in property <string> song;
+    in property <string> singer;
+    in property <bool> song-playing;
+    in property <image> song-cover;
+    in property <bool> has-cover;
+    // "prev", "play-pause" or "next"
+    callback music(string);
+    // the wheel over the music ring (the volume) and over the dial or Jaimi (turns the dial); logical px, up positive
+    callback music-wheel(float);
+    callback dial-wheel(float);
+    // the computer's volume, 0 to 1, shown for a moment after the wheel changed it
+    in property <float> volume;
+    in property <bool> volume-shown;
 
     callback pressed();
     callback dragged(length, length);
@@ -72,6 +216,43 @@ export component Stage inherits Window {
         opacity: root.glow;
     }
 
+    // the wheel works anywhere along the dial and the music ring, not only on a button: invisible discs under them
+    // catch it (black at 1/255; Windows lets the pointer through pixels that are fully clear)
+    property <bool> whole-ring: root.ring-span > 300deg;
+    for j in 28: Rectangle {
+        property <angle> a: root.whole-ring ? 360deg * j / 28 : root.ring-from - 14deg + (root.ring-span + 28deg) * j / 27;
+        width: 68px * root.u;
+        height: self.width;
+        x: root.cx + Math.cos(self.a) * root.ring - self.width / 2;
+        y: root.cy + Math.sin(self.a) * root.ring - self.height / 2;
+        border-radius: self.width / 2;
+        background: #00000001;
+        visible: root.dial-open && root.ring-t > 0.5;
+        TouchArea {
+            scroll-event(e) => {
+                root.hot = -1;
+                root.dial-wheel(e.delta-y / 1px);
+                accept
+            }
+        }
+    }
+    for j in 11: Rectangle {
+        property <angle> a: root.music-dir + root.music-step * 1.7 * (j - 5) / 5;
+        width: 64px * root.u;
+        height: self.width;
+        x: root.cx + Math.cos(self.a) * root.music-ring - self.width / 2;
+        y: root.cy + Math.sin(self.a) * root.music-ring - self.height / 2;
+        border-radius: self.width / 2;
+        background: #00000001;
+        visible: root.card-open && root.dial-open;
+        TouchArea {
+            scroll-event(e) => {
+                root.music-wheel(e.delta-y / 1px);
+                accept
+            }
+        }
+    }
+
     // the dial's ring, in pixel dots
     for j in 40: Rectangle {
         property <angle> a: root.ring-from + root.ring-span * j / 39;
@@ -90,13 +271,18 @@ export component Stage inherits Window {
             delay: root.dial-open ? i * 35ms : 0ms;
             easing: ease-out-back;
         }
+        // the wheel turns it along the ring; one leaving fades out past the end, one coming fades in
+        property <float> ang: it.a;
+        animate ang { duration: 280ms; easing: ease-out; }
+        property <float> show: it.shown ? 1 : 0;
+        animate show { duration: 220ms; easing: ease-out; }
         property <bool> over: ta.has-hover;
         property <length> size: (self.over ? 48px : 42px) * root.u;
         animate size { duration: 160ms; easing: ease-out-back; }
         width: self.size;
         height: self.size;
-        x: root.cx + it.dx * 1px * self.t - self.size / 2;
-        y: root.cy + it.dy * 1px * self.t - self.size / 2;
+        x: root.cx + Math.cos(self.ang * 1deg) * root.ring * self.t - self.size / 2;
+        y: root.cy + Math.sin(self.ang * 1deg) * root.ring * self.t - self.size / 2;
         border-radius: self.size / 2;
         background: self.over ? Zen.accent : Zen.glass-strong;
         animate background { duration: 140ms; }
@@ -105,8 +291,8 @@ export component Stage inherits Window {
         drop-shadow-blur: 12px * root.u;
         drop-shadow-offset-y: 3px * root.u;
         drop-shadow-color: Zen.shadow;
-        opacity: Math.clamp(self.t * 1.6, 0, 1);
-        visible: self.t > 0.01 || root.dial-open;
+        opacity: Math.clamp(self.t * 1.6, 0, 1) * self.show;
+        visible: (self.t > 0.01 || root.dial-open) && self.show > 0.01;
         changed over => {
             if self.over {
                 root.hot = i;
@@ -125,6 +311,148 @@ export component Stage inherits Window {
         ta := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.chose(it.id); }
+            scroll-event(e) => {
+                root.hot = -1;
+                root.dial-wheel(e.delta-y / 1px);
+                accept
+            }
+        }
+    }
+
+    // the song as a second ring outside the dial's: previous, the cover (play or pause) and next on an arc that
+    // follows the dial (under it when it's whole, on its open side by an edge), joined by dots like the ring's, and
+    // the song's name in a pill beyond the cover
+    property <float> card-t: root.card-open ? 1 : 0;
+    animate card-t {
+        duration: root.card-open ? 320ms : 130ms;
+        delay: root.card-open ? 120ms : 0ms;
+        easing: ease-out;
+    }
+    // the name of the button under the pointer, shown in the pill in place of the song
+    property <string> media-tip;
+    // the dots are a volume meter while the wheel changes it: filling upward on an upright arc, else left to right
+    // (previous is above, or on the left)
+    property <bool> music-upright: Math.abs(Math.cos(root.music-dir)) > Math.abs(Math.sin(root.music-dir));
+    for j in 17: Rectangle {
+        property <angle> a: root.music-dir + root.music-step * 1.35 * (j - 8) / 8;
+        property <length> r: root.music-ring * (0.8 + 0.2 * root.card-t);
+        property <int> from-start: root.music-upright ? 16 - j : j;
+        property <bool> lit: root.volume-shown && (self.from-start + 0.5) / 17 <= root.volume;
+        width: (self.lit ? Math.round(3 * root.u) : Math.round(2 * root.u)) * 1px + 1px;
+        height: self.width;
+        x: root.cx + Math.cos(self.a) * self.r - self.width / 2;
+        y: root.cy + Math.sin(self.a) * self.r - self.height / 2;
+        background: self.lit ? Zen.accent : Zen.dark ? #ffffff : #26232c;
+        opacity: root.card-t * (self.lit ? 1 : Zen.dark ? 0.32 : 0.28);
+        visible: root.card-t > 0.01;
+    }
+    for b[i] in [
+        { id: "prev", icon: "prev", tip: @tr("Previous track"), k: -1 },
+        { id: "next", icon: "next", tip: @tr("Next track"), k: 1 },
+    ]: MediaButton {
+        property <float> t: root.card-open ? 1 : 0;
+        animate t {
+            duration: root.card-open ? 360ms : 130ms;
+            delay: root.card-open ? 160ms + i * 35ms : 0ms;
+            easing: ease-out-back;
+        }
+        property <angle> a: root.music-dir + root.music-step * b.k * self.t;
+        property <length> r: root.music-ring * (0.8 + 0.2 * self.t);
+        u: root.u;
+        icon: b.icon;
+        tip: b.tip;
+        icon-px: root.icon-px;
+        x: root.cx + Math.cos(self.a) * self.r - self.width / 2;
+        y: root.cy + Math.sin(self.a) * self.r - self.height / 2;
+        opacity: Math.clamp(self.t * 1.6, 0, 1);
+        visible: self.t > 0.01;
+        pressed => { root.music(b.id); }
+        wheel(d) => { root.music-wheel(d); }
+        changed over => {
+            if self.over {
+                root.media-tip = b.tip;
+            } else if root.media-tip == b.tip {
+                root.media-tip = "";
+            }
+        }
+    }
+    cover-button := CoverButton {
+        property <float> t: root.card-open ? 1 : 0;
+        animate t {
+            duration: root.card-open ? 360ms : 130ms;
+            delay: root.card-open ? 120ms : 0ms;
+            easing: ease-out-back;
+        }
+        property <length> r: root.music-ring * (0.8 + 0.2 * self.t);
+        u: root.u;
+        cover: root.song-cover;
+        has-cover: root.has-cover;
+        playing: root.song-playing;
+        tip: root.song-playing ? @tr("Pause") : @tr("Play");
+        icon-px: root.icon-px;
+        x: root.cx + Math.cos(root.music-dir) * self.r - self.width / 2;
+        y: root.cy + Math.sin(root.music-dir) * self.r - self.height / 2;
+        opacity: Math.clamp(self.t * 1.6, 0, 1);
+        visible: self.t > 0.01;
+        pressed => { root.music("play-pause"); }
+        wheel(d) => { root.music-wheel(d); }
+        changed over => {
+            if self.over {
+                root.media-tip = self.tip;
+            } else if root.media-tip == self.tip {
+                root.media-tip = "";
+            }
+        }
+    }
+    if root.card-t > 0.01: song-pill := Rectangle {
+        property <bool> naming: root.media-tip != "";
+        // beyond the cover: beside it on a left or right arc, over or under it on a top or bottom one; on the screen
+        property <float> pc: Math.cos(root.music-dir);
+        property <float> ps: Math.sin(root.music-dir);
+        property <length> mx: cover-button.x + cover-button.width / 2;
+        property <length> my: cover-button.y + cover-button.height / 2;
+        property <length> gap: cover-button.width / 2 + 8px * root.u;
+        property <bool> across: Math.abs(self.pc) > 0.6;
+        property <length> m: 4px * root.u;
+        property <length> want-x: self.across ? (self.pc > 0 ? self.mx + self.gap : self.mx - self.gap - self.width) : self.mx - self.width / 2;
+        property <length> want-y: self.across ? self.my - self.height / 2 : (self.ps > 0 ? self.my + self.gap : self.my - self.gap - self.height);
+        width: min(240px * root.u, pill.preferred-width);
+        height: 28px * root.u;
+        x: max(root.seen-left + self.m, min(self.want-x, root.seen-right - self.width - self.m));
+        y: max(root.seen-top + self.m, min(self.want-y, root.seen-bottom - self.height - self.m));
+        opacity: root.card-t;
+        border-radius: self.height / 2;
+        background: Zen.glass-strong;
+        border-width: 1px;
+        border-color: Zen.line;
+        drop-shadow-blur: 10px * root.u;
+        drop-shadow-color: Zen.shadow;
+        pill := HorizontalLayout {
+            padding-left: 12px * root.u;
+            padding-right: 12px * root.u;
+            Text {
+                text: root.volume-shown ? @tr("Volume {}%", Math.round(root.volume * 100)) : song-pill.naming ? root.media-tip : root.song;
+                color: Zen.text;
+                font-size: 12px * root.u;
+                font-weight: song-pill.naming && !root.volume-shown ? 400 : 700;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            if !song-pill.naming && !root.volume-shown && root.singer != "": Text {
+                text: "  ·  " + root.singer;
+                color: Zen.muted;
+                font-size: 12px * root.u;
+                vertical-alignment: center;
+                overflow: elide;
+                max-width: 240px * root.u * 0.45;
+            }
+        }
+        TouchArea {
+            scroll-event(e) => {
+                root.music-wheel(e.delta-y / 1px);
+                accept
+            }
         }
     }
 
@@ -194,6 +522,14 @@ export component Stage inherits Window {
             changed has-hover => {
                 root.hover(self.has-hover);
             }
+            scroll-event(e) => {
+                if !root.dial-open {
+                    return reject;
+                }
+                root.hot = -1;
+                root.dial-wheel(e.delta-y / 1px);
+                accept
+            }
         }
     }
 
@@ -206,8 +542,24 @@ export component Stage inherits Window {
         property <bool> side: Math.abs(self.it.dx * 1px) > root.ring * 0.35;
         width: label.preferred-width + 22px * root.u;
         height: 28px * root.u;
-        x: !self.side ? self.bx - self.width / 2 : (self.it.dx > 0 ? self.bx + self.gap : self.bx - self.gap - self.width);
-        y: self.side ? self.by - self.height / 2 : (self.it.dy < 0 ? self.by - self.gap - self.height : self.by + self.gap);
+        // on the outside of the button; where the screen ends, on the other side, then slid along until it fits
+        property <length> m: 4px * root.u;
+        property <length> right-x: self.bx + self.gap;
+        property <length> left-x: self.bx - self.gap - self.width;
+        property <length> above-y: self.by - self.gap - self.height;
+        property <length> below-y: self.by + self.gap;
+        property <bool> right-fits: self.right-x + self.width + self.m <= root.seen-right;
+        property <bool> left-fits: self.left-x >= root.seen-left + self.m;
+        property <bool> above-fits: self.above-y >= root.seen-top + self.m;
+        property <bool> below-fits: self.below-y + self.height + self.m <= root.seen-bottom;
+        property <length> want-x: !self.side ? self.bx - self.width / 2
+            : self.it.dx > 0 ? (self.right-fits || !self.left-fits ? self.right-x : self.left-x)
+            : (self.left-fits || !self.right-fits ? self.left-x : self.right-x);
+        property <length> want-y: self.side ? self.by - self.height / 2
+            : self.it.dy < 0 ? (self.above-fits || !self.below-fits ? self.above-y : self.below-y)
+            : (self.below-fits || !self.above-fits ? self.below-y : self.above-y);
+        x: max(root.seen-left + self.m, min(self.want-x, root.seen-right - self.width - self.m));
+        y: max(root.seen-top + self.m, min(self.want-y, root.seen-bottom - self.height - self.m));
         border-radius: self.height / 2;
         background: Zen.glass-strong;
         border-width: 1px;

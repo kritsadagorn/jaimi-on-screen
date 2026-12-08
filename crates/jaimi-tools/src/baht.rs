@@ -43,7 +43,7 @@ fn thai_millions(n: u64, higher: bool) -> String {
     if n >= 1_000_000 {
         let mut s = thai_millions(n / 1_000_000, higher);
         s.push_str("ล้าน");
-        if n % 1_000_000 > 0 {
+        if !n.is_multiple_of(1_000_000) {
             s += &thai_group(n % 1_000_000, true);
         }
         return s;

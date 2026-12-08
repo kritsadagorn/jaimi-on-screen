@@ -10,9 +10,11 @@
 //! | `dial.rs`   | the ring of buttons around Jaimi                                          |
 //! | `bubble.rs` | short messages beside Jaimi                                               |
 //! | `panel.rs`  | the speech-bubble panel and its pages                                     |
-//! | `chat.rs`   | what the user types: commands, tools, or a question for the AI            |
+//! | `chat.rs`   | what the user types: commands, tools, or a question for the AI; Up/Down    |
+//! | `known.rs`  | what the user tells Jaimi about themselves: noticing, answering, using it |
 //! | `words.rs`  | the dictionary                                                            |
 //! | `speech.rs` | reading aloud                                                             |
+//! | `voice.rs`  | voice typing: the microphone, speech to text, the voice pack              |
 //! | `alarms.rs` | timers, reminders and notes                                               |
 //! | `ai.rs`     | the user's own AI, and the keywords memory keeps                          |
 //! | `events.rs` | the tray menu, hotkeys and other OS events                                |
@@ -27,17 +29,25 @@ mod chat;
 mod dial;
 mod events;
 mod intro;
+mod known;
+mod local_ai;
 mod look;
+pub(crate) mod music;
+pub(crate) mod own_voice;
 mod panel;
 mod player;
+mod skills;
 mod speech;
 mod stage;
+mod voice;
 mod words;
 
 // for `jaimi --snap` (src/snap.rs), which draws the same things without running the app
 pub(crate) use bubble::Act;
-pub(crate) use dial::{dial_icon, dial_label};
+pub(crate) use chat::answer_parts;
+pub(crate) use dial::dial_rows;
 pub(crate) use intro::dither;
+pub(crate) use stage::set_seen;
 pub(crate) fn intro_steps() -> u8 {
     intro::STEPS
 }
@@ -50,11 +60,14 @@ use crate::geo::{self, DialGeom, Ease, Edge, Metrics};
 use crate::i18n::{self, Lang};
 use crate::icons;
 use crate::os::{self, Hotkey, Kind, MenuItem, OsEvent, Rect};
+use crate::recall::Recall;
 use crate::sound;
 use crate::sprite::{self, Atlas};
 use crate::tr;
-use crate::{AlarmRow, Bubble, ChatLine, DialItem, NoteRow, Panel, Stage, ThemeDot, Zen};
-use jaimi_core::{Alarm, Intent, Notes, Now, Schedule};
+use crate::{
+    AlarmRow, AnswerPart, AnswerRow, Bubble, ChatLine, DialItem, NoteRow, Panel, SkillRow, Stage, ThemeDot, Zen,
+};
+use jaimi_core::{Alarm, Cancel, Intent, List, Lists, Media, Notes, Now, Repeat, Schedule, When};
 use jaimi_dict::Dict;
 use jaimi_llm::{Answer, Provider, Settings, Turn};
 use jaimi_memory::{Memory, NoteError, Signal, Today};
@@ -80,7 +93,8 @@ const DIAL_LEAVE: Duration = Duration::from_millis(320);
 const SESSION_IDLE: Duration = Duration::from_secs(5 * 60);
 const HISTORY_TURNS: usize = 20;
 /// The dial's buttons (by feature name, as habit.txt counts them), before habits reorder them.
-pub(crate) const DEFAULT_DIAL: [&str; 6] = ["ask", "dict", "tts", "fix", "timer", "tools"];
+pub(crate) const DEFAULT_DIAL: [&str; 12] =
+    ["ask", "voice", "dict", "tts", "fix", "timer", "tools", "note", "skills", "memory", "settings", "tuck"];
 /// The frame rates offered in settings.
 const FPS_CHOICES: [u32; 4] = [24, 30, 60, 120];
 
@@ -201,6 +215,8 @@ struct Geo {
     win: Rect,
     sprite: (i32, i32),
     tween: Option<Tween>,
+    /// the music arc outside the dial's, on screen (all of it, the song's name too)
+    card: Option<Rect>,
 }
 
 enum BubbleFor {
@@ -230,6 +246,10 @@ struct Flags {
     bubble_open: Cell<bool>,
     panel_open: Cell<bool>,
     confirm_forget: Cell<bool>,
+    /// the microphone is open (voice typing)
+    listening: Cell<bool>,
+    /// what was said is being written down
+    transcribing: Cell<bool>,
 }
 
 pub struct App {
@@ -245,17 +265,48 @@ pub struct App {
     memory: RefCell<Option<Memory>>,
     schedule: RefCell<Schedule>,
     notes: RefCell<Notes>,
+    lists: RefCell<Lists>,
+    /// What some app is playing now (None: nothing, or not watching).
+    music: RefCell<Option<os::NowPlaying>>,
+    /// The user's own calculators, and one waiting to be saved.
+    skills: RefCell<skills::Skills>,
+    /// A reminder waiting for its time ("เตือนกินยา", then "ตอนไหนดี", then "2 ทุ่ม"): what, how often.
+    pending: RefCell<Option<(String, Repeat)>>,
     dict: OnceCell<Option<Dict>>,
     chat: Rc<VecModel<ChatLine>>,
     history: RefCell<Vec<Turn>>,
     /// What the user typed this session, in RAM only, for the keyword summary when it ends.
     asked: RefCell<Vec<String>>,
+    /// What the user sent, for Up and Down in the chat box (RAM only, forgotten with the conversation).
+    recall: RefCell<Recall>,
+    voice: RefCell<voice::Voice>,
+    local_ai: RefCell<local_ai::LocalAi>,
+    own_voice: RefCell<own_voice::OwnVoice>,
+    /// why Jaimi's own voice failed since the app started; empty while it works
+    own_voice_error: RefCell<String>,
+    /// The engine is being started ahead of a question.
+    warming: Cell<bool>,
+    /// The chat line an answer is being written into, while it streams in.
+    answer_row: Cell<Option<usize>>,
+    /// the voice ids behind the settings' voice lists (Thai, English), in their order after "Automatic"
+    voice_ids: RefCell<(Vec<String>, Vec<String>)>,
     last_answer: RefCell<String>,
+    /// What the last few messages taught Jaimi, for their "Don't remember" buttons.
+    pickings: RefCell<known::Pickings>,
     hotkeys: RefCell<Vec<(Hotkey, bool)>>,
     bubble_for: RefCell<BubbleFor>,
     flags: Flags,
     speech_id: Cell<u64>,
     dial_seen: Cell<Instant>,
+    /// how far the wheel has turned the dial (slots), and the part of a notch not used yet
+    dial_scroll: Cell<i32>,
+    dial_wheel: Cell<f32>,
+    /// slots still to turn: a flick sends many notches at once, the dial turns one slot at a time
+    dial_pending: Cell<i32>,
+    dial_step_timer: Timer,
+    /// the same for the music ring's volume
+    volume_wheel: Cell<f32>,
+    volume_timer: Timer,
     anim: Timer,
     anim_ms: Cell<u64>,
     mover: Timer,
@@ -267,13 +318,19 @@ pub struct App {
     flash_timer: Timer,
     shrink_timer: Timer,
     session_timer: Timer,
+    voice_timer: Timer,
+    ai_timer: Timer,
     busy_timer: Timer,
 }
 
 impl App {
     /// `autostart`: Windows started Jaimi at sign-in.
     pub fn new(autostart: bool) -> Result<Rc<App>, Box<dyn std::error::Error>> {
-        let dirs = Dirs::new(os::data_dir());
+        Self::open(Dirs::new(os::data_dir()), autostart)
+    }
+
+    /// The app on the files in `dirs` (tests use a folder of their own).
+    pub(crate) fn open(dirs: Dirs, autostart: bool) -> Result<Rc<App>, Box<dyn std::error::Error>> {
         let cfg = Config::load(&dirs.config());
         os::next_window(Kind::Stage);
         let stage = Stage::new()?;
@@ -283,6 +340,7 @@ impl App {
         let player = Player::new(Atlas::load()?, &cfg.theme);
         let schedule = Schedule::parse(&std::fs::read_to_string(dirs.reminders()).unwrap_or_default());
         let notes = Notes::parse(&std::fs::read_to_string(dirs.notes()).unwrap_or_default());
+        let lists = Lists::parse(&std::fs::read_to_string(dirs.lists()).unwrap_or_default());
         let memory = Memory::open(dirs.memory()).ok();
         // fixed rows: the dial's buttons keep their place in the window and animate from Jaimi each time it opens
         let dial_items = Rc::new(VecModel::from(vec![DialItem::default(); DEFAULT_DIAL.len()]));
@@ -307,20 +365,40 @@ impl App {
                 win: Rect::default(),
                 sprite: (0, 0),
                 tween: None,
+                card: None,
             }),
             memory: RefCell::new(memory),
             schedule: RefCell::new(schedule),
             notes: RefCell::new(notes),
+            lists: RefCell::new(lists),
+            music: RefCell::new(None),
+            skills: RefCell::default(),
+            pending: RefCell::default(),
             dict: OnceCell::new(),
             chat: Rc::new(VecModel::default()),
             history: RefCell::new(vec![]),
             asked: RefCell::new(vec![]),
+            recall: RefCell::new(Recall::default()),
+            voice: RefCell::new(voice::Voice::default()),
+            local_ai: RefCell::default(),
+            own_voice: RefCell::default(),
+            own_voice_error: RefCell::default(),
+            warming: Cell::new(false),
+            answer_row: Cell::new(None),
+            voice_ids: RefCell::default(),
             last_answer: RefCell::new(String::new()),
+            pickings: RefCell::default(),
             hotkeys: RefCell::new(vec![]),
             bubble_for: RefCell::new(BubbleFor::Info),
             flags: Flags::default(),
             speech_id: Cell::new(0),
             dial_seen: Cell::new(Instant::now()),
+            dial_scroll: Cell::new(0),
+            dial_wheel: Cell::new(0.0),
+            dial_pending: Cell::new(0),
+            dial_step_timer: Timer::default(),
+            volume_wheel: Cell::new(0.0),
+            volume_timer: Timer::default(),
             anim: Timer::default(),
             anim_ms: Cell::new(0),
             mover: Timer::default(),
@@ -332,6 +410,8 @@ impl App {
             flash_timer: Timer::default(),
             shrink_timer: Timer::default(),
             session_timer: Timer::default(),
+            voice_timer: Timer::default(),
+            ai_timer: Timer::default(),
             busy_timer: Timer::default(),
         });
         APP.with(|a| *a.borrow_mut() = Rc::downgrade(&app));
@@ -352,6 +432,8 @@ impl App {
         *self.hotkeys.borrow_mut() = os::start_services("Jaimi");
         self.paint_windows();
         os::set_frame_rate(self.cfg.borrow().fps);
+        self.watch_music();
+        self.load_skills();
         self.refresh_state();
         self.check_alarms();
         if self.cfg.borrow().hidden {
@@ -373,7 +455,8 @@ impl App {
         self.save_cfg();
         self.with_memory(|m| m.maintain(today(now())));
         self.save_schedule();
-        os::stop_speaking();
+        own_voice::stop();
+        local_ai::stop_server_now();
         os::shutdown();
     }
 

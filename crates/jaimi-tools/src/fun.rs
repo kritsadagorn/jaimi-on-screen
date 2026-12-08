@@ -101,6 +101,22 @@ const FOOD_TH: &[&str] = &[
     "แกงมัสมั่น",
 ];
 
+/// What is in each dish (the same order in both lists), as the ids `Known::avoid` uses. Groups (`meat`,
+/// `seafood`) are listed too, so "I'm vegetarian" or "allergic to seafood" leave the right dishes out.
+#[rustfmt::skip]
+const FOOD_HAS: &[&[&str]] = &[
+    &["pork", "meat", "eggs", "spicy food"], &["shrimp", "seafood", "spicy food"],
+    &["chicken", "meat", "spicy food", "shrimp", "seafood", "peanuts", "nuts"], &["chicken", "meat"],
+    &["shrimp", "seafood", "eggs", "peanuts", "nuts"], &["chicken", "meat", "spicy food"],
+    &["chicken", "meat", "spicy food", "wheat", "gluten"], &["pork", "beef", "meat", "offal", "spicy food"],
+    &["eggs"], &["pork", "meat", "eggs", "soy"], &["pork", "meat", "spicy food"], &["pork", "meat"],
+    &["pork", "meat", "eggs"], &["pork", "meat", "soy"], &["pork", "meat", "eggs"], &["meat", "eggs"],
+    &["beef", "pork", "meat"], &["pork", "meat"], &["fish", "seafood"], &["pork", "meat", "eggs", "soy", "wheat", "gluten"],
+    &["milk", "wheat", "gluten"], &[], &["eggs"], &["pork", "shrimp", "seafood", "meat", "wheat", "gluten"],
+    &["beef", "meat", "eggs", "spicy food", "sesame"], &["beef", "meat"], &["wheat", "gluten"],
+    &["chicken", "beef", "meat", "peanuts", "nuts"],
+];
+
 fn food(t: &str, ctx: &mut Ctx) -> Option<Answer> {
     let words = [
         "what should i eat",
@@ -114,15 +130,46 @@ fn food(t: &str, ctx: &mut Ctx) -> Option<Answer> {
         "ทานอะไรดี",
         "กินไรดี",
     ];
-    if !words.iter().any(|w| t.contains(w)) {
+    // "หิวข้าวอะ", "I'm starving": hungry is a question too (not "ไม่หิว", not thirsty)
+    let hungry = ["i'm hungry", "im hungry", "i am hungry", "so hungry", "starving", "starved"]
+        .iter()
+        .any(|w| t.contains(w))
+        || (t.contains("หิว") && !["ไม่หิว", "หิวน้ำ", "ไม่ค่อยหิว", "หิวไหม", "หิวมั้ย", "หิวยัง"].iter().any(|w| t.contains(w)));
+    if !hungry && !words.iter().any(|w| t.contains(w)) {
         return None;
     }
     let list = match ctx.lang {
         Lang::En => FOOD_EN,
         Lang::Th => FOOD_TH,
     };
-    let dish = list[ctx.below(list.len() as u64) as usize];
-    Some(Answer::new(dish, ctx.lang.pick("Ask again for another idea", "ถามอีกครั้งเพื่อสุ่มเมนูใหม่"), dish))
+    // what the user is allergic to or doesn't eat stays off the plate
+    let ok: Vec<&str> = list
+        .iter()
+        .zip(FOOD_HAS)
+        .filter(|(_, has)| !has.iter().any(|x| ctx.known.avoid.iter().any(|a| a == x)))
+        .map(|(d, _)| *d)
+        .collect();
+    let skipped = ok.len() < list.len();
+    let Some(&dish) = ok.get(ctx.below(ok.len().max(1) as u64) as usize) else {
+        let mut a = Answer::new(
+            ctx.lang.pick("Nothing on my list fits", "ในรายการของไจ๋มิไม่มีเมนูที่เข้ากับคุณเลย"),
+            ctx.lang.pick("Everything has something you're allergic to or don't eat", "ทุกเมนูมีของที่คุณแพ้หรือไม่กิน"),
+            "",
+        );
+        a.remembered = true;
+        return Some(a);
+    };
+    let body = if skipped {
+        ctx.lang.pick(
+            "Nothing you're allergic to or don't eat · ask again for another idea",
+            "ไม่มีของที่คุณแพ้หรือไม่กิน · ถามอีกครั้งเพื่อสุ่มเมนูใหม่",
+        )
+    } else {
+        ctx.lang.pick("Ask again for another idea", "ถามอีกครั้งเพื่อสุ่มเมนูใหม่")
+    };
+    let mut a = Answer::new(dish, body, dish);
+    a.remembered = skipped;
+    Some(a)
 }
 
 /// `pick tea, coffee, juice`, `choose pizza or sushi`, `เลือก ชา/กาแฟ`, `สุ่ม แดง, เขียว, ฟ้า`.
@@ -196,6 +243,22 @@ mod tests {
         assert!(["Pizza", "Sushi"].contains(&title(En, "choose Pizza or Sushi").as_str()));
         assert!(["ชา", "กาแฟ"].contains(&title(Th, "เลือก ชา/กาแฟ หน่อย").as_str()));
         assert!(super::FOOD_TH.contains(&title(Th, "เที่ยงนี้กินอะไรดี").as_str()));
+        for hungry in ["หิวข้าวอะ", "หิวจัง", "หิวแล้ว"] {
+            assert!(super::FOOD_TH.contains(&title(Th, hungry).as_str()), "{hungry}");
+        }
+        assert!(super::FOOD_EN.contains(&title(En, "I'm starving").as_str()));
+        for not_food in ["ไม่หิว", "หิวน้ำ", "เธอหิวไหม"] {
+            assert!(!super::FOOD_TH.contains(&title(Th, not_food).as_str()), "{not_food}");
+        }
+        assert_eq!(super::FOOD_HAS.len(), super::FOOD_EN.len());
+        assert_eq!(super::FOOD_TH.len(), super::FOOD_EN.len());
+        // allergic to shrimp: never a shrimp dish, whatever the dice say
+        let shrimp = crate::Known { avoid: vec!["shrimp".into(), "meat".into()], ..Default::default() };
+        for i in 0..40 {
+            let a = ask_knowing(En, &format!("what should i eat {i}"), &shrimp).unwrap();
+            let k = super::FOOD_EN.iter().position(|d| *d == a.title).unwrap();
+            assert!(!super::FOOD_HAS[k].iter().any(|x| *x == "shrimp" || *x == "meat"), "{}", a.title);
+        }
         assert_eq!(title(En, "pick me up at 5"), "<none>");
     }
 }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jaimi</string>
+    <string name="menu_ask">Ask Jaimi</string>
+    <string name="menu_fix">Fix keyboard language</string>
+    <string name="menu_speak">Read aloud</string>
+
+    <string name="chat_hint">Ask or tell Jaimi</string>
+    <string name="send">Send</string>
+    <string name="listening">Listening</string>
+    <string name="mic">Speak instead of typing</string>
+    <string name="settings">Settings</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="hello">Hi, I\'m Jaimi. Try: timer 5 minutes, remind me to take my medicine at 8pm, vat 5000, add milk to my shopping list</string>
+    <string name="no_speech">This phone has no speech-to-text.</string>
+    <string name="speech_error">I didn\'t catch that. Try again.</string>
+    <string name="no_tts">No voice for reading aloud on this phone.</string>
+    <string name="fixed_copied">Fixed and copied</string>
+    <string name="need_overlay">Allow Show over other apps first.</string>
+
+    <string name="setup_title">Permissions</string>
+    <string name="setup_intro">Jaimi asks for a few things so it can float on your screen and remind you on time. Each one says what it is for.</string>
+    <string name="perm_overlay">Show over other apps</string>
+    <string name="perm_overlay_why">Jaimi floats on the screen: tap it to talk from any app.</string>
+    <string name="perm_notify">Notifications</string>
+    <string name="perm_notify_why">Timers and reminders show up when they ring.</string>
+    <string name="perm_exact">Remind on time</string>
+    <string name="perm_exact_why">Reminders ring on the minute, not a little later.</string>
+    <string name="perm_battery">Keep running in the background</string>
+    <string name="perm_battery_why">Battery saving won\'t close Jaimi or hold back reminders.</string>
+    <string name="perm_mic">Microphone</string>
+    <string name="perm_mic_why">Speak instead of typing. Only when you press the mic button.</string>
+    <string name="allowed">Allowed</string>
+    <string name="not_yet">Not allowed yet</string>
+    <string name="allow">Allow</string>
+    <string name="autostart_title">Some phones need one more step</string>
+    <string name="autostart_text">On Xiaomi, OPPO, vivo, Huawei and some others, also turn on Autostart for Jaimi in the app\'s settings.</string>
+    <string name="open_app_settings">Open app settings</string>
+    <string name="start_on_boot">Start with the phone</string>
+    <string name="bubble_on">Float Jaimi on the screen</string>
+    <string name="bubble_off">Put Jaimi away</string>
+    <string name="done">Go to the chat</string>
+
+    <string name="bubble_channel">Jaimi on screen</string>
+    <string name="bubble_note">Jaimi is on your screen. Tap Jaimi to talk.</string>
+    <string name="reminder_channel">Timers and reminders</string>
+</resources>

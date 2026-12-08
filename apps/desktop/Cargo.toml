@@ -14,6 +14,8 @@ jaimi-memory = { path = "../../crates/jaimi-memory" }
 jaimi-dict = { path = "../../crates/jaimi-dict" }
 jaimi-llm = { path = "../../crates/jaimi-llm" }
 jaimi-tools = { path = "../../crates/jaimi-tools" }
+jaimi-voice = { path = "../../crates/jaimi-voice" }
+jaimi-speak = { path = "../../crates/jaimi-speak" }
 # the operating system's secure random numbers (passwords, UUIDs)
 getrandom = "0.2"
 png = "0.18"
@@ -27,11 +29,13 @@ slint = { version = "1.19", default-features = false, features = ["std", "compat
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
-    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+ "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
     "Win32_Security",
     "Win32_Security_Credentials",
     "Win32_System_DataExchange",
+    "Win32_System_JobObjects",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Ole",
@@ -46,11 +50,14 @@ windows-sys = { version = "0.61", features = [
 windows = { version = "0.62", features = [
     "Foundation",
     "Foundation_Collections",
-    "Media_Core",
-    "Media_Playback",
-    "Media_SpeechSynthesis",
+    "Graphics_Imaging",
+    "Media_Control",
     "Storage_Streams",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
     "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
 ] }
 
 # Linux (development): winit draws the same Slint UI with the software renderer.

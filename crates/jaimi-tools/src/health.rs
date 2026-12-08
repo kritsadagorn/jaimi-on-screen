@@ -93,19 +93,47 @@ fn sleep(t: &str, ctx: &mut Ctx) -> Option<Answer> {
     let at = time_in(t).map(|x| x.0 * 60);
     let now = ["now", "ตอนนี้", "เดี๋ยวนี้"].iter().any(|w| t.contains(w));
     let or = lang.pick("or", "หรือ");
-    if wake {
-        if let Some(w) = at {
-            // when to go to bed for 6 or 5 cycles
-            let bed = |k: i64| hhmm(w - FALL - k * CYCLE);
-            let title = format!("{} {or} {}", bed(6), bed(5));
-            let body = match lang {
-                Lang::En => {
-                    format!("6 or 5 sleep cycles (9 h or 7 h 30 min) and 15 min to fall asleep · 4 cycles: {}", bed(4))
-                }
-                Lang::Th => format!("นอน 6 หรือ 5 รอบ (9 ชม. หรือ 7 ชม. 30 นาที) รวมเวลาหลับ 15 นาที · 4 รอบ: {}", bed(4)),
-            };
-            return Some(Answer::new(title, body, bed(5)));
-        }
+    // "when should I go to bed?" with no time: for when the user said they usually wake up
+    let asks_bedtime = [
+        "when should i sleep",
+        "when should i go to bed",
+        "what time should i sleep",
+        "what time should i go to bed",
+        "bedtime",
+        "ควรนอนกี่โมง",
+        "นอนกี่โมงดี",
+        "ควรนอนตอนไหน",
+        "ควรเข้านอนกี่โมง",
+        "เข้านอนกี่โมงดี",
+    ]
+    .iter()
+    .any(|w| t.contains(w));
+    if asks_bedtime
+        && at.is_none()
+        && !now
+        && let Some((h, m)) = ctx.known.wake
+    {
+        let w = i64::from(h) * 3600 + i64::from(m) * 60;
+        let bed = |k: i64| hhmm(w - FALL - k * CYCLE);
+        let body = match lang {
+            Lang::En => format!("To wake up at {} as usual: 6 or 5 sleep cycles · 4 cycles: {}", hhmm(w), bed(4)),
+            Lang::Th => format!("เพื่อตื่น {} ตามปกติ: นอน 6 หรือ 5 รอบ · 4 รอบ: {}", hhmm(w), bed(4)),
+        };
+        let mut a = Answer::new(format!("{} {or} {}", bed(6), bed(5)), body, bed(5));
+        a.remembered = true;
+        return Some(a);
+    }
+    if wake && let Some(w) = at {
+        // when to go to bed for 6 or 5 cycles
+        let bed = |k: i64| hhmm(w - FALL - k * CYCLE);
+        let title = format!("{} {or} {}", bed(6), bed(5));
+        let body = match lang {
+            Lang::En => {
+                format!("6 or 5 sleep cycles (9 h or 7 h 30 min) and 15 min to fall asleep · 4 cycles: {}", bed(4))
+            }
+            Lang::Th => format!("นอน 6 หรือ 5 รอบ (9 ชม. หรือ 7 ชม. 30 นาที) รวมเวลาหลับ 15 นาที · 4 รอบ: {}", bed(4)),
+        };
+        return Some(Answer::new(title, body, bed(5)));
     }
     if sleep && (at.is_some() || now) {
         let start = at.unwrap_or(ctx.now + i64::from(ctx.offset));
@@ -145,5 +173,9 @@ mod tests {
         assert_eq!(title(En, "if i sleep now"), "17:45 or 19:15");
         assert_eq!(title(En, "wake me up at 6:30"), "<none>");
         assert_eq!(title(En, "i can't sleep"), "<none>");
+        let up = crate::Known { wake: Some((6, 30)), ..Default::default() };
+        let a = ask_knowing(Th, "ควรนอนกี่โมง", &up).unwrap();
+        assert_eq!((a.title.as_str(), a.remembered), ("21:15 หรือ 22:45", true));
+        assert_eq!(title(En, "when should i go to bed"), "<none>", "nothing remembered: no guess");
     }
 }

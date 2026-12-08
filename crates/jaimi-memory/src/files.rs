@@ -226,6 +226,41 @@ impl Note {
         Ok(&self.entries[i])
     }
 
+    /// What Jaimi picked up from the conversation (jaimi-core's `facts`), already a topic and a value. A topic that
+    /// holds several things (`many`: allergies, foods) gets another line unless the thing is there already; any
+    /// other topic is replaced. Returns whether anything changed.
+    pub fn learn(&mut self, topic: &str, value: &str, many: bool) -> Result<bool, NoteError> {
+        keyword::check(&format!("{topic} {value}"), Origin::UserAsked).map_err(NoteError::Refused)?;
+        let topic = keyword::normalize(topic).ok_or(NoteError::Refused(Refusal::Empty))?;
+        let value = keyword::normalize(value).unwrap_or_default().replace('_', " ");
+        if self.entries.iter().any(|e| e.topic == topic && e.value == value) {
+            return Ok(false);
+        }
+        match self.entries.iter().position(|e| e.topic == topic) {
+            Some(i) if !many => self.entries[i].value = value,
+            _ if self.entries.len() >= Self::MAX => return Err(NoteError::Full),
+            _ => self.entries.push(NoteEntry { topic, value }),
+        }
+        Ok(true)
+    }
+
+    /// The value of a one-value topic.
+    pub fn get(&self, topic: &str) -> Option<&str> {
+        self.entries.iter().find(|e| e.topic == topic).map(|e| e.value.as_str())
+    }
+
+    /// Every value of a topic that holds several things.
+    pub fn all(&self, topic: &str) -> Vec<&str> {
+        self.entries.iter().filter(|e| e.topic == topic).map(|e| e.value.as_str()).collect()
+    }
+
+    /// Take back one line (an "undo" right after Jaimi picked it up). Returns whether it was there.
+    pub fn unlearn(&mut self, topic: &str, value: &str) -> bool {
+        let n = self.entries.len();
+        self.entries.retain(|e| !(e.topic == topic && e.value == value));
+        n != self.entries.len()
+    }
+
     /// "ลืมเรื่องกุ้ง": drop every line whose topic or value contains the word. Returns how many went.
     pub fn forget(&mut self, word: &str) -> usize {
         let w = word.trim().to_lowercase();
@@ -520,6 +555,24 @@ mod tests {
             let _ = n.remember(&format!("k{i} v"));
         }
         assert_eq!(n.remember("ใหม่ ค่า"), Err(NoteError::Full));
+    }
+
+    #[test]
+    fn note_learn_lists_and_single_values() {
+        let mut n = Note::default();
+        assert_eq!(n.learn("แพ้", "กุ้ง", true), Ok(true));
+        assert_eq!(n.learn("แพ้", "ปู", true), Ok(true));
+        assert_eq!(n.learn("แพ้", "กุ้ง", true), Ok(false), "already there");
+        assert_eq!(n.learn("ตื่น", "06:30", false), Ok(true));
+        assert_eq!(n.learn("ตื่น", "07:00", false), Ok(true));
+        assert_eq!(n.learn("วันเกิด_แม่", "12 aug", false), Ok(true));
+        assert_eq!(n.all("แพ้"), ["กุ้ง", "ปู"]);
+        assert_eq!(n.get("ตื่น"), Some("07:00"));
+        assert_eq!(n.get("วันเกิด_แม่"), Some("12 aug"));
+        assert_eq!(n.render(m("2612")), "# note v1 2612\nแพ้ กุ้ง\nแพ้ ปู\nตื่น 07:00\nวันเกิด_แม่ 12 aug\n");
+        assert!(n.unlearn("แพ้", "ปู"));
+        assert_eq!(n.all("แพ้"), ["กุ้ง"]);
+        assert_eq!(n.learn("เบอร์", "0812345678", false), Err(NoteError::Refused(Refusal::LongNumber)));
     }
 
     #[test]
